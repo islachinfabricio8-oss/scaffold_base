@@ -24,14 +24,14 @@ label input, label select { margin-top: 4px; }
 .card h2 { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
 .topbar { display: flex; align-items: center; gap: 16px; padding: 10px 20px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; position: sticky; top: 0; z-index: 2; }
 .brand { font-weight: 700; }
-nav { display: flex; gap: 4px; flex: 1; flex-wrap: wrap; }
-nav button { background: transparent; color: var(--muted); }
+nav { display: flex; gap: 4px; flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+nav button { background: transparent; color: var(--muted); flex: 0 0 auto; white-space: nowrap; }
 nav button.active { background: var(--panel2); color: var(--text); }
 .user { display: flex; gap: 8px; align-items: center; }
 main { padding: 20px; max-width: 1400px; margin: 0 auto; }
 footer { text-align: center; padding: 10px; font-size: 12px; }
-.grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); margin-bottom: 16px; }
-.kpis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin-bottom: 16px; }
+.grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); margin-bottom: 16px; }
+.kpis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); margin-bottom: 16px; }
 .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
 .kpi .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
 .kpi .value { font-size: 24px; font-weight: 650; margin-top: 2px; font-variant-numeric: tabular-nums; }
@@ -60,5 +60,19 @@ pre { background: var(--panel2); padding: 10px; border-radius: 6px; overflow: au
 .section-title h2 { margin: 0; }
 .spacer { height: 16px; }
 .mb { margin-bottom: 16px; }
-.grid.wide { grid-template-columns: repeat(auto-fit, minmax(560px, 1fr)); }
+.grid.wide { grid-template-columns: repeat(auto-fit, minmax(min(560px, 100%), 1fr)); }
 .card { overflow-x: auto; }
+
+/* Pantallas estrechas (ventana reducida, tablet, móvil): el menú pasa a su propia fila desplazable. */
+@media (max-width: 900px) {
+  .topbar { gap: 8px 12px; padding: 8px 12px; }
+  .user { margin-left: auto; }
+  nav { order: 3; flex-basis: 100%; }
+  main { padding: 12px; }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  .topbar { position: static; }
+  .brand #version { display: none; }
+  .kpi .value { font-size: 20px; }
+}
