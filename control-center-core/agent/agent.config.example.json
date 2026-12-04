@@ -1,0 +1,7 @@
+{
+  "url": "https://hub.ejemplo.com",
+  "credential": "dev_xxxxxxxxxxxxxxxxxxxx.SECRETO",
+  "allowedActions": ["ping", "system.info", "echo"],
+  "handlers": [],
+  "taskTimeoutMs": 30000
+}

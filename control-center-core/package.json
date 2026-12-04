@@ -1,0 +1,26 @@
+{
+  "name": "control-center-core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Control Center Core: núcleo cloud-native de comunicación, administración, automatización y orquestación modular, preparado para asistentes inteligentes (Claude-first).",
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "main": "src/index.js",
+  "bin": {
+    "ccc": "client/ccc.js",
+    "ccc-agent": "agent/agent.js",
+    "ccc-claude-connector": "connectors/claude-connector/mcp-server.js"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/index.js",
+    "agent": "node agent/agent.js",
+    "cli": "node client/ccc.js",
+    "claude-connector": "node connectors/claude-connector/mcp-server.js",
+    "module:integrity": "node scripts/module-integrity.js",
+    "test": "node --disable-warning=ExperimentalWarning --test --test-concurrency=1 --test-timeout=120000 \"test/**/*.test.js\""
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "license": "MIT"
+}

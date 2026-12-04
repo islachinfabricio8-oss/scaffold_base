@@ -1,0 +1,31 @@
+# Despliegue de referencia en un servidor/VM en la nube.
+# Caddy obtiene y renueva certificados TLS automáticamente (RS-004) y reenvía HTTPS/WSS al Hub.
+services:
+  hub:
+    build: ..
+    restart: unless-stopped          # RT-016: reinicio automático en segundos ante una caída
+    environment:
+      NODE_ENV: production
+      CCC_TRUST_PROXY: "true"        # TLS terminado en Caddy
+      CCC_ADMIN_PASSWORD: ${CCC_ADMIN_PASSWORD:?defina CCC_ADMIN_PASSWORD}
+    volumes:
+      - ccc-data:/app/data
+      - ccc-logs:/app/logs
+      - ./modules:/app/modules
+    expose: ["8443"]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      CCC_DOMAIN: ${CCC_DOMAIN:?defina CCC_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on: [hub]
+
+volumes:
+  ccc-data:
+  ccc-logs:
+  caddy-data:

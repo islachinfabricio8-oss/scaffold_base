@@ -1,0 +1,7 @@
+node_modules/
+data/
+logs/
+settings/config.json
+settings/trusted-keys/*.private.pem
+*.private.pem
+agent.config.json

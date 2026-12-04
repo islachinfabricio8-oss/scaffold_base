@@ -1,0 +1,120 @@
+#!/usr/bin/env node
+// CLAUDE CONNECTOR — puente entre Claude y Control Center Core mediante el Model Context Protocol (MCP, stdio).
+//
+// Claude (Desktop / Code / tablet)  ⇄  este conector (dispositivo "assistant")  ⇄  Control Center Hub  ⇄  módulos / agentes
+//
+// Claude interpreta el lenguaje natural y lo traduce a intenciones estructuradas; el Hub valida permisos,
+// resuelve el destino, ejecuta mediante módulos o agentes y devuelve el resultado. La IA no reemplaza al núcleo.
+//
+// Variables: CCC_HUB_URL, CCC_DEVICE_CREDENTIAL (credencial de un dispositivo kind=assistant aprobado), CCC_CA_FILE (opcional)
+import fs from 'node:fs';
+import readline from 'node:readline';
+import { fileURLToPath } from 'node:url';
+import { HubConnection } from '../../src/sdk/hub-connection.js';
+
+const SERVER_INFO = { name: 'control-center-core', version: '0.1.0' };
+const SUPPORTED_PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
+const log = (m) => process.stderr.write(`[claude-connector] ${m}\n`);
+
+const INSTRUCTIONS = `Eres la interfaz conversacional de Control Center Core.
+- Antes de actuar, consulta "capacidades" para conocer módulos, agentes y acciones disponibles.
+- Traduce cada solicitud del usuario a una intención estructurada (accion, destino, contexto, prioridad) y envíala con "ejecutar_intencion".
+- Usa "simular": true si no estás seguro de la resolución; el Hub te dirá qué acción y destino usaría.
+- El Hub es la autoridad: si rechaza una solicitud (permisos, validación), explícalo al usuario; no intentes eludirlo.
+- Registra con "registrar_nota" un resumen breve de decisiones relevantes de la conversación para mantener contexto.`;
+
+const PRIORITY = { type: 'string', enum: ['baja', 'normal', 'alta', 'critica'], description: 'Prioridad operativa' };
+const WAIT = { type: 'integer', minimum: 0, maximum: 60000, description: 'Milisegundos a esperar el resultado (por defecto 15000)' };
+
+const TOOLS = [
+  { name: 'estado_sistema', description: 'Estado general del Hub: servicios, seguridad, comunicaciones, módulos y recursos.', inputSchema: { type: 'object', properties: {} }, method: 'status.get', annotations: { readOnlyHint: true } },
+  { name: 'capacidades', description: 'Catálogo de destinos disponibles (módulos activos con sus acciones y alias; agentes conectados con sus acciones) y el formato de intención.', inputSchema: { type: 'object', properties: {} }, method: 'capabilities.list', annotations: { readOnlyHint: true } },
+  { name: 'contexto', description: 'Contexto controlado: estado resumido, módulos, agentes, tareas recientes y notas de conversación.', inputSchema: { type: 'object', properties: { tasks: { type: 'integer', minimum: 1, maximum: 100 }, notes: { type: 'integer', minimum: 1, maximum: 100 } } }, method: 'context.get', annotations: { readOnlyHint: true } },
+  {
+    name: 'ejecutar_intencion',
+    description: 'Envía una intención estructurada al Hub. Ejemplo: "Busca información del proyecto Alpha" → {accion:"buscar", destino:"sistema_documental", contexto:"proyecto Alpha", prioridad:"normal"}.',
+    inputSchema: {
+      type: 'object',
+      required: ['accion', 'destino'],
+      properties: {
+        accion: { type: 'string', description: 'Verbo operativo (p. ej. buscar, listar, consultar)' },
+        destino: { type: 'string', description: 'Módulo (id o alias) o agente (id o nombre)' },
+        contexto: { type: 'string', description: 'Contexto o término principal de la solicitud' },
+        prioridad: PRIORITY,
+        parametros: { type: 'object', description: 'Parámetros explícitos de la acción' },
+        origen_texto: { type: 'string', description: 'Frase original del usuario (para auditoría)' },
+        simular: { type: 'boolean', description: 'Solo resolver, sin ejecutar' },
+        esperar_ms: WAIT,
+      },
+    },
+    build: (a) => ({ intent: { accion: a.accion, destino: a.destino, contexto: a.contexto, prioridad: a.prioridad, parametros: a.parametros, origen_texto: a.origen_texto }, dryRun: !!a.simular, wait: a.esperar_ms ?? 15000 }),
+    method: 'intents.submit',
+  },
+  {
+    name: 'ejecutar_tarea',
+    description: 'Envía una tarea explícita a un módulo o agente (cuando ya conoces destino y acción exactos).',
+    inputSchema: { type: 'object', required: ['tipo', 'destino_id', 'accion'], properties: { tipo: { type: 'string', enum: ['module', 'agent'] }, destino_id: { type: 'string' }, accion: { type: 'string' }, parametros: { type: 'object' }, prioridad: PRIORITY, esperar_ms: WAIT } },
+    build: (a) => ({ target: { type: a.tipo, id: a.destino_id }, action: a.accion, params: a.parametros ?? {}, priority: a.prioridad ?? 'normal', wait: a.esperar_ms ?? 15000 }),
+    method: 'tasks.submit',
+  },
+  { name: 'consultar_tarea', description: 'Consulta el estado y resultado de una tarea; puede esperar a que termine.', inputSchema: { type: 'object', required: ['id'], properties: { id: { type: 'string' }, esperar_ms: WAIT } }, build: (a) => ({ id: a.id, wait: a.esperar_ms ?? 0 }), method: 'tasks.get', annotations: { readOnlyHint: true } },
+  { name: 'listar_tareas', description: 'Historial de tareas recientes.', inputSchema: { type: 'object', properties: { estado: { type: 'string' }, limite: { type: 'integer', minimum: 1, maximum: 200 } } }, build: (a) => ({ status: a.estado, limit: a.limite ?? 20 }), method: 'tasks.list', annotations: { readOnlyHint: true } },
+  { name: 'dispositivos', description: 'Dispositivos registrados y su estado de conexión.', inputSchema: { type: 'object', properties: {} }, method: 'devices.list', annotations: { readOnlyHint: true } },
+  { name: 'registrar_nota', description: 'Guarda una nota breve de contexto conversacional (decisiones, preferencias del usuario).', inputSchema: { type: 'object', required: ['texto'], properties: { texto: { type: 'string', maxLength: 4000 } } }, build: (a) => ({ text: a.texto }), method: 'context.note' },
+];
+
+export function createConnector({ url, credential, ca, connection } = {}) {
+  const conn = connection ?? new HubConnection({ url, credential, ca, logger: { info: log, warn: log, error: log, debug() {} } });
+  if (!connection) conn.start();
+  conn.on('fatal', (e) => log(`Error fatal: ${e.message}`));
+
+  async function callTool(name, args = {}) {
+    const tool = TOOLS.find((t) => t.name === name);
+    if (!tool) return { content: [{ type: 'text', text: `Herramienta desconocida: ${name}` }], isError: true };
+    try {
+      if (!conn.ready) await conn.waitReady(10000);
+      const params = tool.build ? tool.build(args) : args;
+      const data = await conn.rpc(tool.method, params, 70000);
+      return { content: [{ type: 'text', text: JSON.stringify(data, null, 2) }], structuredContent: Array.isArray(data) ? { items: data } : data ?? {} };
+    } catch (err) {
+      const detail = err.details?.errors ? `\n- ${err.details.errors.join('\n- ')}` : '';
+      return { content: [{ type: 'text', text: `El Hub rechazó o no pudo completar la solicitud: ${err.message}${detail}` }], isError: true };
+    }
+  }
+
+  async function handle(req) {
+    const { id, method, params } = req;
+    const ok = (result) => ({ jsonrpc: '2.0', id, result });
+    const fail = (code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
+    switch (method) {
+      case 'initialize': {
+        const v = SUPPORTED_PROTOCOLS.includes(params?.protocolVersion) ? params.protocolVersion : SUPPORTED_PROTOCOLS[0];
+        return ok({ protocolVersion: v, capabilities: { tools: { listChanged: false } }, serverInfo: SERVER_INFO, instructions: INSTRUCTIONS });
+      }
+      case 'ping': return ok({});
+      case 'tools/list': return ok({ tools: TOOLS.map(({ name, description, inputSchema, annotations }) => ({ name, description, inputSchema, ...(annotations ? { annotations } : {}) })) });
+      case 'tools/call': return ok(await callTool(params?.name, params?.arguments ?? {}));
+      default: return id === undefined ? null : fail(-32601, `Método no soportado: ${method}`);
+    }
+  }
+
+  return { handle, callTool, conn, tools: TOOLS };
+}
+
+const isMain = process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  const url = process.env.CCC_HUB_URL;
+  const credential = process.env.CCC_DEVICE_CREDENTIAL;
+  if (!url || !credential) { log('Defina CCC_HUB_URL y CCC_DEVICE_CREDENTIAL (dispositivo kind=assistant aprobado).'); process.exit(1); }
+  const connector = createConnector({ url, credential, ca: process.env.CCC_CA_FILE });
+  const rl = readline.createInterface({ input: process.stdin });
+  rl.on('line', async (line) => {
+    if (!line.trim()) return;
+    let req;
+    try { req = JSON.parse(line); } catch { process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }) + '\n'); return; }
+    if (req.id === undefined) return; // notificaciones (p. ej. notifications/initialized)
+    const res = await connector.handle(req);
+    if (res) process.stdout.write(JSON.stringify(res) + '\n');
+  });
+  rl.on('close', () => { connector.conn.stop(); process.exit(0); });
+}
