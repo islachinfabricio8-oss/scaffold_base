@@ -61,6 +61,29 @@ claude mcp add control-center \
 | `listar_tareas` | `tasks.list` | Historial de tareas |
 | `dispositivos` | `devices.list` | Dispositivos y conexiones |
 | `registrar_nota` | `context.note` | Notas de contexto conversacional |
+| `memoria` | `memory.get` | Memoria compartida: datos recordados, notas y conversaciones recientes de todos los dispositivos del usuario |
+| `recordar` / `olvidar` | `memory.facts.set` / `memory.facts.delete` | Guardar o borrar un dato estable (clave → valor) |
+| `conversaciones` | `memory.conversations.list` | Conversaciones registradas en el Hub |
+| `iniciar_conversacion` | `memory.conversations.start` | Abre una conversación y la deja activa en esta sesión |
+| `continuar_conversacion` | `memory.conversations.get` | Retoma una conversación (aunque empezara en otro dispositivo) |
+| `registrar_mensaje` | `memory.conversations.append` | Añade un turno (usuario / asistente) a la conversación activa |
+| `ver_conversacion` | `memory.conversations.get` | Mensajes con el dispositivo desde el que se escribió cada uno |
+
+### Sesiones independientes, memoria compartida (RS-017 / RT-026)
+
+Cada instancia de Claude (tablet, laptop, móvil…) es una sesión de IA **independiente**: su memoria interna
+no se comparte. La continuidad la da el Hub: cada asistente se registra como su propio dispositivo, pero
+todos los del mismo usuario leen y escriben la **misma memoria operativa** (identidad, datos recordados,
+conversaciones e historial de tareas). Así, lo empezado en Claude Tablet puede continuarse en Claude Laptop:
+
+```
+Tablet:  iniciar_conversacion("Proyecto Alpha") → registrar_mensaje(...) → recordar("proyecto_actual", "Alpha")
+Laptop:  memoria() → continuar_conversacion(id) → registrar_mensaje(...)
+```
+
+Al conectarse, el conector informa al Hub de su proveedor (`anthropic-claude`) y protocolo (`mcp`); el Hub
+lo muestra en *Conexiones → Gestión de conectores*. El núcleo no depende de ningún proveedor de IA: otro
+asistente puede usar las mismas operaciones con su propio conector.
 
 ## Ejemplo de traducción de intención
 

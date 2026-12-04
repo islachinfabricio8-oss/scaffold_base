@@ -13,6 +13,8 @@ export const PERMISSIONS = {
   'intents.submit': 'Enviar intenciones (lenguaje natural estructurado)',
   'context.read': 'Leer contexto controlado para asistentes',
   'context.write': 'Registrar notas de contexto',
+  'memory.read': 'Consultar la memoria operativa propia (conversaciones, datos recordados, notas)',
+  'memory.write': 'Registrar en la memoria operativa propia',
   'audit.read': 'Consultar auditoría',
   'users.manage': 'Gestionar usuarios',
   'security.manage': 'Gestionar seguridad (bloqueos, sesiones)',
@@ -26,18 +28,18 @@ export const ROLES = {
   admin: { description: 'Administración completa', permissions: ['*'] },
   operator: {
     description: 'Operación diaria: tareas, intenciones y consulta',
-    permissions: ['status.read', 'devices.read', 'devices.enroll', 'modules.read', 'modules.invoke', 'tasks.submit', 'tasks.read', 'intents.submit', 'context.read', 'context.write'],
+    permissions: ['status.read', 'devices.read', 'devices.enroll', 'modules.read', 'modules.invoke', 'tasks.submit', 'tasks.read', 'intents.submit', 'context.read', 'context.write', 'memory.read', 'memory.write'],
   },
   viewer: {
     description: 'Solo lectura',
-    permissions: ['status.read', 'devices.read', 'modules.read', 'tasks.read', 'context.read'],
+    permissions: ['status.read', 'devices.read', 'modules.read', 'tasks.read', 'context.read', 'memory.read'],
   },
 };
 
 // Lo que cada tipo de dispositivo puede llegar a hacer como máximo (se intersecta con el rol del propietario).
 export const DEVICE_KINDS = {
-  client: ['status.read', 'devices.read', 'modules.read', 'modules.invoke', 'tasks.submit', 'tasks.read', 'intents.submit', 'context.read', 'context.write', 'audit.read'],
-  assistant: ['status.read', 'devices.read', 'modules.read', 'modules.invoke', 'tasks.submit', 'tasks.read', 'intents.submit', 'context.read', 'context.write'],
+  client: ['status.read', 'devices.read', 'modules.read', 'modules.invoke', 'tasks.submit', 'tasks.read', 'intents.submit', 'context.read', 'context.write', 'memory.read', 'memory.write', 'audit.read'],
+  assistant: ['status.read', 'devices.read', 'modules.read', 'modules.invoke', 'tasks.submit', 'tasks.read', 'intents.submit', 'context.read', 'context.write', 'memory.read', 'memory.write'],
   agent: ['agent.execute', 'agent.report'],
 };
 

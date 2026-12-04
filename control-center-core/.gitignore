@@ -1,6 +1,6 @@
 node_modules/
-data/
-logs/
+/data/
+/logs/
 settings/config.json
 settings/trusted-keys/*.private.pem
 *.private.pem

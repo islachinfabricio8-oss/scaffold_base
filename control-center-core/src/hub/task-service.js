@@ -86,7 +86,7 @@ export class TaskService {
       VALUES (?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, ?)`)
       .run(id, target.type, target.id, action, toJson(finalParams), priority, principal.userId ?? null, principal.deviceId ?? null, toJson(intent), now, now);
     this.stats.submitted++;
-    this.audit.record({ event: 'task.submitted', source: principal.id, action: `${target.type}:${target.id}.${action}`, actor: principal.username, ip: principal.ip, result: 'accepted', finalState: 'queued', details: { taskId: id, priority } });
+    this.audit.record({ event: 'task.submitted', source: principal.id, action: `${target.type}:${target.id}.${action}`, principal, result: 'accepted', finalState: 'queued', details: { taskId: id, priority } });
     this.changed(id);
     if (target.type === 'module') setImmediate(() => this.runModuleTask(id, principal));
     else this.dispatchToAgent(id);
@@ -133,7 +133,7 @@ export class TaskService {
     const t = this.row(taskId);
     // Zero Trust: un agente solo puede resolver tareas que se le asignaron.
     if (!t || t.target_type !== 'agent' || t.target_id !== principal.deviceId) {
-      this.audit.record({ event: 'security.suspicious_activity', source: principal.id, action: 'foreign_task_result', result: 'rejected', severity: 'security', ip: principal.ip, finalState: 'ignorado', details: { taskId } });
+      this.audit.record({ event: 'security.suspicious_activity', source: principal.id, action: 'foreign_task_result', principal, result: 'rejected', severity: 'security', finalState: 'ignorado', details: { taskId } });
       return false;
     }
     if (FINAL.has(t.status)) return true; // duplicado idempotente
@@ -156,7 +156,8 @@ export class TaskService {
     this.db.prepare('UPDATE tasks SET status = ?, result = ?, error = ?, updated_at = ?, finished_at = ? WHERE id = ?').run(status, json, error, now, now, id);
     ok ? this.stats.completed++ : this.stats.failed++;
     const t = this.row(id);
-    this.audit.record({ event: ok ? 'task.completed' : 'task.failed', source: `${t.target_type}:${t.target_id}`, action: t.action, result: ok ? 'success' : 'failure', severity: ok ? 'info' : 'warning', finalState: status, details: { taskId: id, error } });
+    const originUser = t.origin_user_id ? this.db.prepare('SELECT username FROM users WHERE id = ?').get(t.origin_user_id)?.username : null;
+    this.audit.record({ event: ok ? 'task.completed' : 'task.failed', source: `${t.target_type}:${t.target_id}`, action: t.action, user: originUser, device: t.target_type === 'agent' ? t.target_id : t.origin_device_id, result: ok ? 'success' : 'failure', severity: ok ? 'info' : 'warning', finalState: status, details: { taskId: id, error } });
     this.changed(id);
     this.notifyOrigin(t, this.view(t), true);
     for (const fn of this.waiters.get(id) ?? []) fn(this.view(t));

@@ -97,7 +97,7 @@ export class WsGateway {
         conn.lastHeartbeat = Date.now();
         if (conn.unresponsive) {
           conn.unresponsive = false;
-          this.k.audit.record({ event: 'device.recovered', source: pr.id, action: 'heartbeat', result: 'success', finalState: 'conectado' });
+          this.k.audit.record({ event: 'device.recovered', source: pr.id, action: 'heartbeat', principal: pr, result: 'success', finalState: 'conectado' });
         }
         if (msg.payload.metrics) conn.state.metrics = msg.payload.metrics;
         return this.reply(conn, 'heartbeat.ok', { serverTime: Date.now() }, msg.id);
@@ -146,7 +146,7 @@ export class WsGateway {
   }
 
   denied(conn, msg, perm) {
-    this.k.audit.record({ event: 'security.access_denied', source: conn.principal.id, action: msg.type, ip: conn.ip, result: 'denied', severity: 'security', finalState: 'rechazado', details: { required: perm } });
+    this.k.audit.record({ event: 'security.access_denied', source: conn.principal.id, action: msg.type, principal: conn.principal, ip: conn.ip, result: 'denied', severity: 'security', finalState: 'rechazado', details: { required: perm } });
     this.reply(conn, 'error', { code: 'FORBIDDEN', message: `Permiso requerido: ${perm}` }, msg.id);
   }
 
@@ -170,7 +170,7 @@ export class WsGateway {
       deviceId: device.id, name: device.name, kind: device.kind, permissions: principal.permissions,
       heartbeatIntervalMs: this.k.config.supervisor.heartbeatIntervalMs, serverTime: Date.now(),
     }, msg.id);
-    this.k.audit.record({ event: 'device.connected', source: principal.id, action: 'connect', actor: principal.username, ip: conn.ip, result: 'success', finalState: 'conectado', details: { kind: device.kind, agentVersion: msg.payload.agentVersion ?? null } });
+    this.k.audit.record({ event: 'device.connected', source: principal.id, action: 'connect', principal, ip: conn.ip, result: 'success', finalState: 'conectado', details: { kind: device.kind, agentVersion: msg.payload.agentVersion ?? null } });
     this.k.bus.publish('device.connected', { deviceId: device.id, name: device.name, kind: device.kind });
     if (device.kind === 'agent') setImmediate(() => this.k.tasks.onAgentConnected(device.id));
   }
@@ -186,7 +186,7 @@ export class WsGateway {
     if (this.conns.get(id) === conn) this.conns.delete(id);
     this.k.devices.touch(id);
     const seconds = Math.round((Date.now() - conn.connectedAt) / 1000);
-    this.k.audit.record({ event: 'device.disconnected', source: conn.principal.id, action: 'disconnect', actor: conn.principal.username, ip: conn.ip, result: 'success', finalState: conn.replaced ? 'reemplazada' : 'desconectado', details: { code, connectedSeconds: seconds } });
+    this.k.audit.record({ event: 'device.disconnected', source: conn.principal.id, action: 'disconnect', principal: conn.principal, ip: conn.ip, result: 'success', finalState: conn.replaced ? 'reemplazada' : 'desconectado', details: { code, connectedSeconds: seconds } });
     this.k.bus.publish('device.disconnected', { deviceId: id, code });
   }
 
@@ -239,7 +239,7 @@ export class WsGateway {
     const conn = this.conns.get(deviceId);
     if (!conn) return false;
     this.reply(conn, 'session.end', { reason });
-    if (actor !== 'system') this.k.audit.record({ event: 'device.disconnect_forced', source: 'hub:ws', action: 'disconnect', actor, result: 'success', severity: 'security', finalState: 'desconectado', details: { deviceId, reason } });
+    if (actor !== 'system') this.k.audit.record({ event: 'device.disconnect_forced', source: 'hub:ws', action: 'disconnect', actor, device: deviceId, result: 'success', severity: 'security', finalState: 'desconectado', details: { deviceId, reason } });
     this.closeConn(conn, 4001, reason);
     return true;
   }
@@ -249,6 +249,8 @@ export class WsGateway {
       if (c.principal.userId === userId) this.closeConn(c, 4010, 'Privilegios del propietario modificados: vuelva a autenticarse');
     }
   }
+
+  reportedState(deviceId) { return this.conns.get(deviceId)?.state ?? null; }
 
   isConnected(deviceId) { return this.conns.get(deviceId)?.ws.readyState === 1; }
 
@@ -273,7 +275,7 @@ export class WsGateway {
       const silence = now - c.lastHeartbeat;
       if (silence > threshold && !c.unresponsive) {
         c.unresponsive = true;
-        this.k.audit.record({ event: 'device.unresponsive', source: c.principal.id, action: 'supervise', result: 'failure', severity: 'warning', finalState: 'sin respuesta', details: { silenceMs: silence } });
+        this.k.audit.record({ event: 'device.unresponsive', source: c.principal.id, action: 'supervise', principal: c.principal, result: 'failure', severity: 'warning', finalState: 'sin respuesta', details: { silenceMs: silence } });
         this.k.bus.publish('device.unresponsive', { deviceId: c.principal.deviceId });
       }
       if (silence > threshold * 3) c.ws.terminate();

@@ -78,7 +78,7 @@ export class AuthService {
   }
 
   async login({ username, password, totp, ip, userAgent }) {
-    const base = { source: 'core:auth', action: 'login', actor: String(username ?? '').slice(0, 64), ip };
+    const base = { source: 'core:auth', action: 'login', actor: String(username ?? '').slice(0, 64), user: String(username ?? '').slice(0, 64), ip };
     const fail = (reason, finalState = 'sesión no creada', severity = 'security') => {
       this.guard.recordFailure(ip, reason, { username });
       this.audit.record({ ...base, event: 'auth.login', result: 'failure', severity, finalState, details: { reason } });
@@ -113,7 +113,7 @@ export class AuthService {
     const expiresAt = new Date(Date.now() + this.sec.sessionMaxHours * 3600000).toISOString();
     this.db.prepare('INSERT INTO sessions (id, user_id, token_hash, created_at, last_activity_at, expires_at, ip, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
       .run(sessionId, u.id, sha256(token), now, now, expiresAt, ip ?? null, String(userAgent ?? '').slice(0, 200));
-    this.audit.record({ ...base, event: 'auth.login', actor: u.username, result: 'success', finalState: 'sesión activa', details: { sessionId, mfa: !!u.mfa_enabled } });
+    this.audit.record({ ...base, event: 'auth.login', actor: u.username, user: u.username, result: 'success', finalState: 'sesión activa', details: { sessionId, mfa: !!u.mfa_enabled } });
     this.bus.publish('session.created', { sessionId, userId: u.id });
     return { token, sessionId, expiresAt, idleTimeoutMinutes: this.sec.sessionIdleMinutes, user: this.publicUser(this.getUser(u.id)) };
   }
@@ -123,7 +123,7 @@ export class AuthService {
     if (attempts >= this.sec.lockoutThreshold) {
       const until = new Date(Date.now() + this.sec.lockoutMinutes * 60000).toISOString();
       this.db.prepare('UPDATE users SET failed_attempts = ?, locked_until = ?, updated_at = ? WHERE id = ?').run(attempts, until, nowIso(), u.id);
-      this.audit.record({ event: 'security.account_locked', source: 'core:auth', action: 'lockout', actor: u.username, ip, result: 'success', severity: 'critical', finalState: `bloqueado hasta ${until}`, details: { attempts } });
+      this.audit.record({ event: 'security.account_locked', source: 'core:auth', action: 'lockout', actor: u.username, user: u.username, ip, result: 'success', severity: 'critical', finalState: `bloqueado hasta ${until}`, details: { attempts } });
       this.bus.publish('security.alert', { kind: 'account_locked', username: u.username, ip });
     } else {
       this.db.prepare('UPDATE users SET failed_attempts = ?, updated_at = ? WHERE id = ?').run(attempts, nowIso(), u.id);
@@ -154,7 +154,8 @@ export class AuthService {
     const { changes } = this.db.prepare('UPDATE sessions SET revoked_at = ?, revoke_reason = ? WHERE id = ? AND revoked_at IS NULL').run(nowIso(), reason, sessionId);
     if (changes) {
       const event = reason === 'logout' ? 'auth.logout' : 'auth.session_closed';
-      this.audit.record({ event, source: 'core:auth', action: reason === 'logout' ? 'logout' : 'close_session', actor, result: 'success', finalState: 'sesión cerrada', details: { sessionId, reason } });
+      const owner = this.db.prepare('SELECT u.username FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ?').get(sessionId);
+      this.audit.record({ event, source: 'core:auth', action: reason === 'logout' ? 'logout' : 'close_session', actor, user: owner?.username ?? null, result: 'success', finalState: 'sesión cerrada', details: { sessionId, reason } });
       this.bus.publish('session.closed', { sessionId, reason });
     }
     return changes > 0;
@@ -189,7 +190,7 @@ export class AuthService {
     this.validatePassword(next);
     this.db.prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?').run(await hashPassword(next), nowIso(), userId);
     for (const r of this.db.prepare('SELECT id FROM sessions WHERE user_id = ? AND revoked_at IS NULL AND id != ?').all(userId, sessionId ?? '')) this.closeSession(r.id, 'cambio de contraseña', u.username);
-    this.audit.record({ event: 'security.password_changed', source: 'core:auth', action: 'change_password', actor: u.username, result: 'success', severity: 'security', finalState: 'otras sesiones revocadas' });
+    this.audit.record({ event: 'security.password_changed', source: 'core:auth', action: 'change_password', actor: u.username, user: u.username, result: 'success', severity: 'security', finalState: 'otras sesiones revocadas' });
   }
 
   async resetPassword(userId, next, actor) {
@@ -216,7 +217,7 @@ export class AuthService {
     const step = verifyTotp(secret, code);
     if (step === null) throw badRequest('Código MFA inválido');
     this.db.prepare('UPDATE users SET mfa_enabled = 1, mfa_secret = ?, mfa_pending_secret = NULL, mfa_last_step = ?, updated_at = ? WHERE id = ?').run(u.mfa_pending_secret, step, nowIso(), userId);
-    this.audit.record({ event: 'security.mfa_enabled', source: 'core:auth', action: 'mfa_enable', actor: u.username, result: 'success', severity: 'security', finalState: 'MFA activo' });
+    this.audit.record({ event: 'security.mfa_enabled', source: 'core:auth', action: 'mfa_enable', actor: u.username, user: u.username, result: 'success', severity: 'security', finalState: 'MFA activo' });
   }
 
   mfaDisable(userId, actor) {

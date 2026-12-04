@@ -1,6 +1,6 @@
 // Interfaz web de Control Center Core. Solo presenta información y envía órdenes al Hub;
 // toda validación y autorización ocurre en el núcleo. Sin innerHTML con datos externos (anti-XSS).
-const state = { token: sessionStorage.getItem('ccc.token'), tab: 'overview', me: null, busy: false, auditFilter: { severity: '', event: '' } };
+const state = { token: sessionStorage.getItem('ccc.token'), tab: 'overview', me: null, busy: false, auditFilter: { severity: '', event: '' }, deviceFilter: 'all', conversation: null };
 const $ = (s, el = document) => el.querySelector(s);
 
 function h(tag, attrs = {}, ...kids) {
@@ -57,7 +57,7 @@ const views = {
     return [
       h('div', { class: 'kpis' },
         kpi('Estado operativo', pill(s.overall), `arranque ${s.boot?.durationMs ?? '—'} ms`),
-        kpi('Dispositivos conectados', s.communications.connected, `${s.communications.unresponsive} sin respuesta`),
+        kpi('Dispositivos conectados', s.communications.connected, `${s.devices?.disconnected ?? 0} desconectados · ${s.devices?.blocked ?? 0} bloqueados`),
         kpi('Módulos activos', `${s.modules.active}/${s.modules.installed}`, `${s.modules.failed} con fallo`),
         kpi('Seguridad', pill(s.security.status), `${s.security.pendingDevices} dispositivos pendientes`),
         kpi('Solicitudes/min', s.metrics.requestsPerMinute, `p95 ${s.metrics.latencyMs.p95 ?? '—'} ms`),
@@ -75,6 +75,16 @@ const views = {
           ['Estado', pill(s.communications.status)], ['Conectados', s.communications.connected], ['Tasa de entrega', `${s.communications.deliveryRate}%`],
           ['Mensajes entrada/salida', `${s.communications.messagesIn} / ${s.communications.messagesOut}`], ['Tiempo activo del Hub', fmtDur(s.metrics.uptimeSeconds)],
         ])),
+        card('Estado de módulos', table([['Módulo', (r) => r.name ?? r.id], ['Estado', (r) => pill(r.status)], ['Invocaciones', (r) => r.invocations ?? 0, 'num']], s.modules.list ?? [], 'Sin módulos instalados')),
+        card('Estado de dispositivos', kv([
+          ['Registrados', s.devices?.registered ?? 0], ['Conectados', s.devices?.connected ?? 0], ['Desconectados', s.devices?.disconnected ?? 0],
+          ['Bloqueados', s.devices?.blocked ?? 0], ['Pendientes de aprobación', s.devices?.pending ?? 0],
+          ['Por tipo', s.devices ? `${s.devices.byKind.agent} agentes · ${s.devices.byKind.client} clientes · ${s.devices.byKind.assistant} asistentes IA` : '—'],
+        ])),
+        card('Memoria operativa', kv([
+          ['Conversaciones', `${s.memory?.conversations ?? 0} (${s.memory?.openConversations ?? 0} abiertas)`], ['Mensajes', s.memory?.messages ?? 0],
+          ['Datos recordados', s.memory?.facts ?? 0], ['Notas', s.memory?.notes ?? 0],
+        ])),
         card('Tareas (24 h)', kv(Object.entries(s.tasks).length ? Object.entries(s.tasks).map(([k, v]) => [k, v]) : [['—', 'sin tareas']])),
       ),
     ];
@@ -82,17 +92,31 @@ const views = {
 
   async connections(s) {
     const devices = can('devices.read') ? await api('GET', '/api/devices') : [];
+    const connectors = can('devices.read') ? await api('GET', '/api/connectors') : [];
+    const group = (d) => (d.status === 'revoked' ? 'blocked' : d.status === 'pending' ? 'pending' : d.connection.online ? 'connected' : 'disconnected');
+    const labels = { connected: 'Conectado', disconnected: 'Desconectado', blocked: 'Bloqueado', pending: 'Pendiente' };
+    const count = (g) => devices.filter((d) => group(d) === g).length;
+    const shown = state.deviceFilter === 'all' ? devices : devices.filter((d) => group(d) === state.deviceFilter);
+    const fbtn = (g, label) => h('button', { class: `small ${state.deviceFilter === g ? '' : 'ghost'}`, onclick: () => { state.deviceFilter = g; refresh(true); } }, label);
     return [
+      h('div', { class: 'kpis' }, kpi('Conectados', count('connected')), kpi('Desconectados', count('disconnected')), kpi('Bloqueados', count('blocked')), kpi('Pendientes', count('pending'))),
       card('Dispositivos conectados', table([
         ['Dispositivo', (r) => r.name], ['Tipo', (r) => r.kind], ['Propietario', (r) => r.owner], ['Estado', (r) => pill(r.unresponsive ? 'sin respuesta' : r.status ?? 'conectado')],
         ['Tiempo de actividad', (r) => fmtDur(r.uptimeSeconds)], ['Último latido', (r) => `${Math.round(r.lastHeartbeatAgoMs / 1000)} s`], ['IP', (r) => r.ip, 'mono'],
         ['', (r) => can('devices.manage') ? h('button', { class: 'small danger', onclick: () => act(() => api('POST', `/api/devices/${r.deviceId}/disconnect`), 'Dispositivo desconectado') }, 'Desconectar') : ''],
       ], s.communications.devices, 'No hay dispositivos conectados')),
       h('div', { class: 'spacer' }),
-      card('Dispositivos registrados', table([
-        ['ID', (r) => r.id, 'mono'], ['Nombre', (r) => r.name], ['Tipo', (r) => r.kind], ['Autorización', (r) => pill(r.status)],
-        ['Conexión', (r) => r.connection.online ? pill('online') : h('span', { class: 'muted' }, 'offline')], ['Visto por última vez', (r) => fmtTime(r.lastSeenAt)],
-      ], devices)),
+      card('Dispositivos registrados',
+        h('div', { class: 'actions mb' }, fbtn('all', 'Todos'), fbtn('connected', 'Conectados'), fbtn('disconnected', 'Desconectados'), fbtn('blocked', 'Bloqueados'), fbtn('pending', 'Pendientes')),
+        table([
+          ['ID', (r) => r.id, 'mono'], ['Nombre', (r) => r.name], ['Tipo', (r) => r.kind], ['Propietario', (r) => r.owner], ['Estado', (r) => pill(labels[group(r)])],
+          ['Visto por última vez', (r) => fmtTime(r.lastSeenAt)],
+        ], shown)),
+      h('div', { class: 'spacer' }),
+      card('Gestión de conectores (asistentes de IA)', table([
+        ['Conector', (r) => r.name], ['Proveedor', (r) => r.provider ?? '—'], ['Protocolo', (r) => r.protocol ?? '—'], ['Propietario', (r) => r.owner],
+        ['Autorización', (r) => pill(r.status)], ['Conexión', (r) => (r.online ? pill('online') : h('span', { class: 'muted' }, 'offline'))], ['Tiempo activo', (r) => fmtDur(r.uptimeSeconds)],
+      ], connectors, 'No hay asistentes registrados')),
     ];
   },
 
@@ -133,9 +157,37 @@ const views = {
       h('div', { class: 'kpis' }, kpi('Eventos mostrados', items.length), kpi('Alertas / incidencias', alerts.length), kpi('Críticos', items.filter((e) => e.severity === 'critical').length)),
       card('Actividad reciente y alertas', table([
         ['Fecha y hora', (r) => fmtTime(r.ts)], ['Severidad', (r) => pill(r.severity)], ['Evento', (r) => r.event, 'mono'], ['Origen', (r) => r.source, 'mono'],
-        ['Acción', (r) => r.action], ['Resultado', (r) => pill(r.result)], ['Estado final', (r) => r.finalState ?? ''], ['Actor', (r) => r.actor ?? ''],
+        ['Acción', (r) => r.action], ['Resultado', (r) => pill(r.result)], ['Estado final', (r) => r.finalState ?? ''], ['Usuario', (r) => r.user ?? ''], ['Dispositivo', (r) => r.device ?? '', 'mono'],
       ], items)),
     ];
+  },
+
+  async memory() {
+    if (!can('memory.read')) return [card('Memoria', h('p', { class: 'muted' }, 'Su rol no permite consultar la memoria.'))];
+    const m = await api('GET', '/api/memory?conversations=50&notes=20');
+    const out = [
+      h('p', { class: 'muted' }, 'Memoria operativa compartida: es independiente de cualquier IA. Lo que un asistente o dispositivo guarda aquí lo ven todos los dispositivos de este usuario.'),
+      h('div', { class: 'grid' },
+        card('Datos recordados', table([['Clave', (r) => r.key, 'mono'], ['Valor', (r) => (typeof r.value === 'string' ? r.value : JSON.stringify(r.value))], ['Desde', (r) => r.device ?? 'web'], ['Actualizado', (r) => fmtTime(r.updatedAt)],
+          ['', (r) => can('memory.write') ? h('button', { class: 'small danger', onclick: () => act(() => api('DELETE', `/api/memory/facts/${encodeURIComponent(r.key)}`), 'Dato olvidado') }, 'Olvidar') : '']], m.facts, 'Sin datos recordados')),
+        card('Notas de contexto', table([['Fecha', (r) => fmtTime(r.ts)], ['Nota', (r) => (typeof r.text === 'string' ? r.text : JSON.stringify(r.text))], ['Desde', (r) => r.device ?? 'web']], m.notes, 'Sin notas'))),
+      h('div', { class: 'spacer' }),
+      card('Conversaciones', table([
+        ['Título', (r) => r.title ?? '(sin título)'], ['Estado', (r) => pill(r.status)], ['Mensajes', (r) => r.messageCount, 'num'],
+        ['Dispositivos', (r) => r.devices?.join(', ') || '—'], ['Último mensaje', (r) => r.lastMessage?.preview ?? ''], ['Actualizada', (r) => fmtTime(r.updatedAt)],
+        ['', (r) => h('button', { class: 'small ghost', onclick: () => { state.conversation = r.id; refresh(true); } }, 'Ver')],
+      ], m.conversations, 'Sin conversaciones registradas')),
+    ];
+    if (state.conversation) {
+      try {
+        const c = await api('GET', `/api/memory/conversations/${encodeURIComponent(state.conversation)}?limit=200`);
+        out.push(h('div', { class: 'spacer' }), card(`Conversación: ${c.title ?? c.id}`,
+          h('div', { class: 'actions mb' }, h('button', { class: 'small ghost', onclick: () => { state.conversation = null; refresh(true); } }, 'Cerrar vista'),
+            c.status === 'open' && can('memory.write') ? h('button', { class: 'small', onclick: () => act(() => api('POST', `/api/memory/conversations/${c.id}/close`), 'Conversación cerrada') }, 'Marcar como cerrada') : null),
+          table([['Fecha', (r) => fmtTime(r.ts)], ['Rol', (r) => ({ user: 'usuario', assistant: 'asistente', system: 'sistema' })[r.role] ?? r.role], ['Dispositivo', (r) => r.device?.name ?? r.device?.id ?? 'web'], ['Mensaje', (r) => r.content]], c.messages, 'Sin mensajes')));
+      } catch { state.conversation = null; }
+    }
+    return out;
   },
 
   async tasks() {
