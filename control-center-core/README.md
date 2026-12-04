@@ -89,6 +89,12 @@ resultado → Hub → Claude → usuario
 La IA no reemplaza al núcleo: el Hub conserva la autoridad sobre ejecución, seguridad y auditoría, y el
 asistente opera con el mínimo privilegio (intersección de su tipo y del rol de su propietario).
 
+**Emisor Principal (RT-027 / RS-018):** la tablet del propietario, con Claude, puede designarse como único
+origen de órdenes y administración. Se conecta con el **conector remoto** (`https://<hub>/mcp/<credencial>`,
+para la app de Claude en tablet o móvil); la laptop y demás equipos quedan como agentes y recursos asistidos,
+y la consola web como supervisión y emergencia. Claude Desktop actúa como **recurso asistido**: la tablet
+le delega tareas a través del Hub (`delegar_tarea`) y él entrega los resultados (`completar_tarea`).
+
 **Memoria centralizada (RT-026 / RS-017):** cada instancia de Claude (tablet, laptop…) es una sesión de IA
 independiente; la continuidad vive en el Hub. Conversaciones, datos recordados, notas e historial de tareas
 pertenecen al usuario y los ve cualquiera de sus dispositivos, de modo que un trabajo empezado en Claude
@@ -110,6 +116,13 @@ node scripts/module-integrity.js --keygen mi-editor            # par de claves d
 node scripts/module-integrity.js modules/mi-modulo --sign mi-editor.private.pem --key-id mi-editor
 ```
 
+## Publicación en Internet
+
+El Hub debe tener una dirección pública HTTPS para que Claude en la tablet lo alcance desde cualquier lugar
+(RT-028). Dos modos, sin cambiar el núcleo: **local publicado** (Hub en la laptop + Cloudflare Tunnel,
+`deploy/windows/publicar-hub.ps1`; solo mientras la laptop esté encendida) y **cloud** (servidor con Docker).
+Guía: [deploy/PUBLICACION.md](deploy/PUBLICACION.md).
+
 ## Despliegue en la nube
 
 ```bash
@@ -122,7 +135,7 @@ certificados automáticos. En producción (`NODE_ENV=production`) el Hub **se ni
 propio (`CCC_TLS_CERT`/`CCC_TLS_KEY`) o un terminador TLS declarado (`CCC_TRUST_PROXY=true`).
 
 Variables principales: `CCC_HOME`, `CCC_CONFIG`, `CCC_PORT`, `CCC_HOST`, `CCC_TLS_CERT`, `CCC_TLS_KEY`,
-`CCC_TRUST_PROXY`, `CCC_DATA_DIR`, `CCC_LOG_DIR`, `CCC_MODULES_DIR`, `CCC_ADMIN_PASSWORD`, `CCC_LOG_LEVEL`.
+`CCC_TRUST_PROXY`, `CCC_PUBLIC_URL`, `CCC_REQUIRE_HTTPS`, `CCC_DATA_DIR`, `CCC_LOG_DIR`, `CCC_MODULES_DIR`, `CCC_ADMIN_PASSWORD`, `CCC_LOG_LEVEL`.
 Configuración completa: `settings/config.example.json` → copiar a `settings/config.json`.
 
 ## Pruebas
@@ -131,11 +144,11 @@ Configuración completa: `settings/config.example.json` → copiar a `settings/c
 npm test
 ```
 
-44 pruebas automatizadas cubren seguridad (bloqueo, MFA, sesiones, RBAC, revocación, bloqueo de IP),
+50 pruebas automatizadas cubren seguridad (bloqueo, MFA, sesiones, RBAC, revocación, bloqueo de IP),
 módulos (integridad, aislamiento ante excepciones, cuelgues y agotamiento de memoria, gestión en caliente,
 dependencias, capacidad 50/25, tiempos de arranque), comunicaciones extremo a extremo (agente, cola sin
 conexión, reconexión, desconexión remota, 20 dispositivos concurrentes), Claude Connector (en proceso y
-como proceso MCP real), memoria compartida entre asistentes y su aislamiento por usuario, recuperación tras reinicio, consultas sobre 1 millón de registros de auditoría y
+como proceso MCP real), memoria compartida entre asistentes y su aislamiento por usuario, Emisor Principal, conector remoto MCP por HTTPS, varias sesiones por asistente, tareas delegadas a Claude Desktop, HTTPS obligatorio tras un terminador TLS, recuperación tras reinicio, consultas sobre 1 millón de registros de auditoría y
 HTTPS/WSS con certificado propio. Detalle requisito por requisito: [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md).
 
 ## Estado y límites conocidos de esta primera versión

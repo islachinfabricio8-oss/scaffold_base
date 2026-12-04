@@ -28,7 +28,22 @@ export function buildOperations(k) {
     'context.note': { permission: 'context.write', handler: (p, pr) => k.memory.addNote(pr, p.text) },
 
     // RT-026 / RS-017: memoria operativa centralizada, compartida entre todos los dispositivos del mismo usuario.
-    'memory.get': { permission: 'memory.read', handler: (p, pr) => k.memory.snapshot(pr, p) },
+    // RT-030 / RE-002: el Hub es la fuente única de verdad; la memoria incluye también el estado operativo
+    // (tareas activas, delegadas pendientes y resumen del ecosistema) para que ningún asistente dependa de su memoria interna.
+    'memory.get': {
+      permission: 'memory.read',
+      handler: (p, pr) => {
+        const snap = k.memory.snapshot(pr, p);
+        if (can(pr.permissions, 'tasks.read')) {
+          const active = ['queued', 'dispatched', 'running'].flatMap((status) => k.tasks.list({ status, limit: 20 }, pr));
+          snap.tasks = { active, recent: k.tasks.list({ limit: 10 }, pr) };
+        }
+        if (pr.type === 'device' && can(pr.permissions, 'delegated.execute')) snap.delegatedToMe = k.tasks.delegated(pr);
+        if (can(pr.permissions, 'status.read')) snap.system = k.supervisor.summary();
+        snap.source = 'control-center-core';
+        return snap;
+      },
+    },
     'memory.conversations.list': { permission: 'memory.read', handler: (p, pr) => k.memory.listConversations(pr, p) },
     'memory.conversations.start': { permission: 'memory.write', handler: (p, pr) => k.memory.startConversation(pr, p) },
     'memory.conversations.get': { permission: 'memory.read', handler: (p, pr) => k.memory.getConversation(pr, id(p), p) },
@@ -43,8 +58,8 @@ export function buildOperations(k) {
       permission: 'devices.read',
       handler: () => k.devices.list().filter((d) => d.kind === 'assistant').map((d) => {
         const c = k.gateway.connectionInfo(d.id);
-        const reported = k.gateway.reportedState(d.id);
-        return { id: d.id, name: d.name, status: d.status, owner: d.owner, online: c.online, uptimeSeconds: c.uptimeSeconds ?? null, connector: reported?.metrics?.connector ?? d.metadata?.connector ?? null, provider: reported?.metrics?.provider ?? d.metadata?.provider ?? null, protocol: reported?.metrics?.protocol ?? null, lastSeenAt: d.lastSeenAt };
+        const reported = k.gateway.reportedState(d.id) ?? k.mcpHttp.reportedState(d.id);
+        return { id: d.id, name: d.name, status: d.status, owner: d.owner, primary: d.primary, online: c.online, sessions: c.sessions ?? 0, transport: c.transport ?? null, uptimeSeconds: c.uptimeSeconds ?? null, connector: reported?.metrics?.connector ?? d.metadata?.connector ?? null, provider: reported?.metrics?.provider ?? d.metadata?.provider ?? null, protocol: reported?.metrics?.protocol ?? null, lastSeenAt: d.lastSeenAt };
       }),
     },
 
@@ -54,6 +69,22 @@ export function buildOperations(k) {
     'devices.revoke': { permission: 'devices.manage', handler: (p, pr) => k.devices.revoke(id(p), pr.id, p.reason) },
     'devices.rotate': { permission: 'devices.manage', handler: (p, pr) => k.devices.rotateCredential(id(p), pr.id) },
     'devices.delete': { permission: 'devices.manage', handler: (p, pr) => { k.devices.remove(id(p), pr.id); return { deleted: true }; } },
+    // RT-027 / RS-018: designación del Emisor Principal. Desde la consola exige reconfirmar la contraseña.
+    'devices.primary.get': { permission: 'devices.read', handler: () => k.emitter.summary() },
+    'devices.primary.set': {
+      permission: 'devices.manage',
+      handler: async (p, pr) => {
+        if (pr.type === 'user') await k.auth.confirmPassword(pr.userId, p.password);
+        return k.devices.setPrimary(id(p), pr.id);
+      },
+    },
+    'devices.primary.clear': {
+      permission: 'devices.manage',
+      handler: async (p, pr) => {
+        if (pr.type === 'user') await k.auth.confirmPassword(pr.userId, p.password);
+        return k.devices.clearPrimary(pr.id);
+      },
+    },
     'devices.disconnect': { permission: 'devices.manage', handler: (p, pr) => ({ disconnected: k.gateway.disconnect(id(p), `desconectado por ${pr.username}`, pr.id) }) },
 
     'modules.list': { permission: 'modules.read', handler: () => k.modules.list() },
@@ -73,6 +104,10 @@ export function buildOperations(k) {
     },
     'tasks.get': { permission: 'tasks.read', handler: async (p, pr) => { const t = k.tasks.get(id(p), pr); return p.wait ? k.tasks.wait(t.id, waitMs(p.wait)) : t; } },
     'tasks.list': { permission: 'tasks.read', handler: (p, pr) => k.tasks.list({ status: p.status, limit: p.limit, targetId: p.targetId }, pr) },
+    // Tareas delegadas a asistentes (recurso asistido, sin autoridad de control).
+    'tasks.delegated': { permission: 'delegated.execute', handler: (p, pr) => k.tasks.delegated(pr, { includeDone: !!p.includeDone, limit: p.limit }) },
+    'tasks.claim': { permission: 'delegated.execute', handler: (p, pr) => k.tasks.claim(id(p), pr) },
+    'tasks.report': { permission: 'delegated.execute', handler: (p, pr) => k.tasks.report(id(p), pr, { ok: p.ok, result: p.result, error: p.error }) },
     'tasks.cancel': { permission: 'tasks.submit', handler: (p, pr) => k.tasks.cancel(id(p), pr) },
 
     'intents.submit': {
@@ -128,6 +163,11 @@ export async function runOperation(k, name, params, principal) {
   if (op.permission && !can(principal.permissions, op.permission)) {
     k.audit.record({ event: 'security.access_denied', source: principal.id, action: name, principal, result: 'denied', severity: 'security', finalState: 'rechazado', details: { required: op.permission } });
     throw forbidden(`Permiso requerido: ${op.permission}`);
+  }
+  const blocked = k.emitter?.check(name, op, principal, params ?? {});
+  if (blocked) {
+    k.audit.record({ event: 'security.emitter_denied', source: principal.id, action: name, principal, result: 'denied', severity: 'security', finalState: 'rechazado', details: { reason: 'emisor único' } });
+    throw forbidden(blocked);
   }
   return op.handler(params ?? {}, principal);
 }

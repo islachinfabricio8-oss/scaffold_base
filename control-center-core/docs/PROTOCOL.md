@@ -70,12 +70,20 @@ aprobación (4402) se sigue reintentando, de forma que el dispositivo entra en c
 | 4010 | Cambió el rol o el estado del propietario: el SDK se reconecta y obtiene los permisos vigentes |
 | 1001 | Hub detenido |
 
+## Sesiones por dispositivo
+
+Un agente mantiene una sola sesión (la nueva reemplaza a la anterior con el código 4409). Asistentes y
+clientes admiten hasta `comms.maxSessionsPerDevice` (5) sesiones simultáneas con la misma credencial; al
+superarlo se cierra la más antigua. Cambiar el Emisor Principal fuerza la reautenticación (4010) de
+asistentes y clientes para aplicar los nuevos permisos.
+
 ## Métodos RPC
 
 Los mismos nombres que el catálogo de operaciones (`src/hub/operations.js`): `status.get`,
 `capabilities.list`, `context.get`, `context.note`, `devices.list`, `modules.list`, `tasks.submit`,
 `tasks.get`, `tasks.list`, `tasks.cancel`, `intents.submit`, `audit.query`, `memory.get`,
-`memory.conversations.(list|start|get|append|close)`, `memory.facts.(list|set|delete)`, `connectors.list`, y los administrativos
+`memory.conversations.(list|start|get|append|close)`, `memory.facts.(list|set|delete)`, `connectors.list`,
+`devices.primary.(get|set|clear)`, `tasks.delegated`, `tasks.claim`, `tasks.report` (destino de tarea `assistant`), y los administrativos
 (`devices.*`, `modules.*`, `users.*`, `sessions.*`, `backups.*`) que los tipos de dispositivo actuales no
 pueden invocar por diseño.
 
@@ -93,7 +101,8 @@ GET|POST /api/tasks   GET /api/tasks/:id?wait=ms   POST /api/tasks/:id/cancel   
 GET  /api/audit?from&to&event&eventPrefix&severity&source&actor&user&device&result&before&limit
 GET  /api/memory?conversations&notes   GET|POST /api/memory/conversations   GET /api/memory/conversations/:id?limit&before
 POST /api/memory/conversations/:id/(messages|close)   GET /api/memory/facts   PUT|DELETE /api/memory/facts/:key
-GET  /api/connectors
+GET  /api/connectors   GET /api/emitter   POST /api/devices/:id/primary {password}   POST /api/emitter/clear {password}
+POST /mcp/<credencial> | POST /mcp (Authorization: Bearer <credencial>)   — Claude Connector remoto (MCP Streamable HTTP, respuestas JSON)
 GET|POST /api/users   PATCH /api/users/:id   POST /api/users/:id/(unlock|reset-password|mfa/disable)   GET /api/roles
 GET  /api/sessions   DELETE /api/sessions/:id   POST /api/security/unblock-ip
 GET|POST /api/backups   GET /api/settings

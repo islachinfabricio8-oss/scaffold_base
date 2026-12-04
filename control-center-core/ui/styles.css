@@ -76,3 +76,6 @@ pre { background: var(--panel2); padding: 10px; border-radius: 6px; overflow: au
   .brand #version { display: none; }
   .kpi .value { font-size: 20px; }
 }
+.flash.warn { border-color: var(--warn); }
+.pill.s-primary { margin-left: 8px; color: var(--accent); border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
+.card.full { grid-column: 1 / -1; }

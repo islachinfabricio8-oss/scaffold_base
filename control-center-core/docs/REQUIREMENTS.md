@@ -35,6 +35,10 @@ p95 < 500 ms con 20 dispositivos concurrentes (≈ 70 ms observados en la UI); c
 | RT-023 | Fallo aislado | Worker por módulo con límite de memoria; reinicio con espera creciente | ✔ excepción, cuelgue y agotamiento de memoria |
 | RT-024 | Activar/desactivar/actualizar sin reinicio | `enable`, `disable`, `reload` | ✔ |
 | RT-025 | Fallos detectados < 10 s | Latidos de dispositivos (umbral 9 s) y ping a módulos (umbral 9 s) | ✔ módulo colgado y dispositivo silencioso |
+| RT-027 | Emisor Principal único | `EmitterPolicy` + `devices.primary.set`: con un emisor designado, toda operación que emite o administra (`tasks.submit`, `intents.submit`, `modules.*`, `devices.*`, `users.*`, `security.*`, `backups.*`) solo se acepta desde él; la consola web queda en supervisión y emergencia | ✔ `emitter.test.js` |
+| RT-028 | Publicación remota del Hub (HTTPS) | Modo cloud (`deploy/docker-compose.yml`: Caddy o Cloudflare Tunnel) y modo local publicado (`deploy/windows/publicar-hub.ps1`: Cloudflare Tunnel); `CCC_PUBLIC_URL` mostrado en el panel; guía en [deploy/PUBLICACION.md](../deploy/PUBLICACION.md) | ✔ `cloud.test.js` (detrás de terminador TLS) · ◇ certificado según despliegue |
+| RT-029 | Operación global (redes, ciudades, países distintos) | Toda comunicación es saliente hacia el Hub (HTTPS/WSS); sin red local, IP privadas ni VPN; reconexión automática | ✔ `e2e.test.js` (dispositivos solo vía Hub) · ◇ red real |
+| RT-030 | Sincronización de estado mediante la memoria central | `memory.get` reúne memoria, tareas activas y recientes, tareas delegadas y resumen del ecosistema; tablet, Claude Desktop, agentes y módulos se coordinan solo a través del Hub | ✔ `cloud.test.js` |
 | RT-026 | Memoria operativa centralizada, independiente de la IA | `MemoryService`: conversaciones, mensajes, datos recordados y notas por usuario en la BD del Hub; API REST/RPC, herramientas del conector y pestaña *Memoria* | ✔ `memory.test.js` |
 
 ## Requisitos de seguridad
@@ -57,4 +61,15 @@ p95 < 500 ms con 20 dispositivos concurrentes (≈ 70 ms observados en la UI); c
 | RS-014 | Módulos aislados de credenciales y datos sensibles | Sin BD, sesiones, credenciales ni entorno; solo contexto mediado por permisos | ✔ entorno vacío (ver límites en README) |
 | RS-015 | Recuperación ante incidentes ≤ 30 min | Procedimientos en [SECURITY.md](SECURITY.md), respaldos, revocación | ◐ |
 | RS-016 | Zero Trust | Verificación de identidad, estado y permiso en cada solicitud y cada mensaje | ✔ |
+| RS-018 | Protección del Emisor Principal | Designarlo o retirarlo desde la consola exige reconfirmar la contraseña; solo `assistant`/`client` aprobados; auditoría `device.primary_*` y `security.emitter_denied`; revocar el emisor (p. ej. tablet perdida) devuelve el control a los roles (RS-015) | ✔ `emitter.test.js` |
+| RS-019 | Protección del Hub público | `hub.requireHttps` (automático en producción): 426 a todo tráfico externo no cifrado, también WebSocket; IP real tras Cloudflare/Caddy; autenticación previa y sesiones con caducidad; aviso de renovación de credenciales (`deviceCredentialMaxAgeDays`) y rotación; límites de tasa y bloqueo de IP | ✔ `cloud.test.js` |
+| RS-020 | Aislamiento de recursos privados | El agente no abre puertos (conexión saliente); en modo local publicado el Hub escucha en 127.0.0.1 y el túnel es la única entrada; los recursos solo se alcanzan por tareas autorizadas y auditadas (Hub → Agente / asistente delegado) | ◐ diseño + `e2e.test.js` |
 | RS-017 | Independencia de sesiones de IA | Cada asistente es un dispositivo propio con su credencial; el Hub sincroniza identidad, contexto, memoria e historial de tareas entre los del mismo usuario; aislamiento entre usuarios y `memory.write` sujeto al rol | ✔ `memory.test.js` (Tablet → Laptop, usuario ajeno, rol de solo lectura) |
+
+## Requisitos arquitectónicos y estratégicos
+
+| ID | Requisito | Implementación | Estado / prueba |
+|---|---|---|---|
+| RA-001 | Jerarquía de identidades; control por rol y no solo por dispositivo | Usuario → Emisor Principal → Hub → agentes → recursos. El Emisor Principal opera con los permisos del rol de su propietario; los demás dispositivos con tipo ∩ rol; la política de emisor único se suma a ambos | ✔ `emitter.test.js` |
+| RE-002 | Fuente única de verdad | Estado, memoria, contexto, historial, identidad y tareas viven en la BD del Hub; los asistentes solo son interfaces (el conector no tiene autoridad: cada operación se valida en el Hub). Claude Desktop actúa como recurso asistido mediante tareas delegadas (`delegar_tarea` → `tareas_delegadas` / `completar_tarea`) | ✔ `cloud.test.js` |
+| RE-001 | Control centralizado desde la tablet | Claude Tablet como Emisor Principal mediante el conector remoto (MCP por HTTPS, `/mcp`); laptop y demás equipos como agentes o asistentes receptores | ✔ `emitter.test.js` (tablet por MCP HTTPS, laptop rechazada al emitir) |

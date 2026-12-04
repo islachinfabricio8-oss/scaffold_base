@@ -48,9 +48,12 @@ export class Supervisor {
     const alerts = this.k.audit.countSince(since, ['security', 'critical']);
     const locked = this.k.auth.lockedAccounts();
     const blocked = this.k.guard.snapshot().blockedIps;
-    const status = (alerts.critical ?? 0) > 0 || blocked.length ? 'alerta' : locked.length || (alerts.security ?? 0) > 20 ? 'vigilancia' : 'seguro';
+    const renew = this.k.devices.list().filter((d) => d.credentialRenewalDue).map((d) => ({ id: d.id, name: d.name, issuedAt: d.credentialIssuedAt }));
+    const status = (alerts.critical ?? 0) > 0 || blocked.length ? 'alerta' : locked.length || renew.length || (alerts.security ?? 0) > 20 ? 'vigilancia' : 'seguro';
+    const hub = this.k.config.hub;
     return {
-      status, tls: this.k.server?.tlsEnabled || this.k.config.hub.trustProxy, lockedAccounts: locked, blockedIps: blocked,
+      status, tls: this.k.server?.tlsEnabled || hub.trustProxy, httpsRequired: hub.requireHttps ?? this.k.config.env === 'production',
+      publicUrl: hub.publicUrl ?? null, credentialsToRenew: renew, lockedAccounts: locked, blockedIps: blocked,
       pendingDevices: this.k.devices.pendingCount(), activeSessions: this.k.auth.activeSessions().length, events24h: alerts,
     };
   }
@@ -105,6 +108,7 @@ export class Supervisor {
       },
       modules: mods,
       devices: this.devicesSummary(),
+      emitter: k.emitter.summary(),
       memory: k.memory.stats(),
       tasks: k.tasks.counts(),
       metrics,
@@ -117,6 +121,6 @@ export class Supervisor {
 
   summary() {
     const s = this.status();
-    return { overall: s.overall, services: s.services.map(({ name, status }) => ({ name, status })), modules: s.modules, devices: s.devices, connectedDevices: s.communications.connected, securityStatus: s.security.status, tasks24h: s.tasks };
+    return { overall: s.overall, services: s.services.map(({ name, status }) => ({ name, status })), modules: s.modules, devices: s.devices, emitter: s.emitter, connectedDevices: s.communications.connected, securityStatus: s.security.status, tasks24h: s.tasks };
   }
 }

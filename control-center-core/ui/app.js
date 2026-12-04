@@ -19,6 +19,10 @@ const pill = (v) => h('span', { class: `pill s-${String(v ?? '').toLowerCase()}`
 const fmtTime = (iso) => (iso ? new Date(iso).toLocaleString() : '—');
 const fmtDur = (s) => (s == null ? '—' : s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`);
 const can = (p) => state.me?.principal.permissions.includes(p);
+// RT-027 / RS-018: con Emisor Principal activo, esta consola solo supervisa y atiende emergencias.
+const CONSOLE_OK = new Set(['revoke', 'disconnect', 'primary', 'unlock', 'sessions']);
+const locked = () => !!state.emitter?.active;
+const canEmit = (p, what) => can(p) && (!locked() || CONSOLE_OK.has(what));
 
 async function api(method, path, body) {
   const res = await fetch(path, { method, headers: { 'content-type': 'application/json', authorization: `Bearer ${state.token}` }, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -50,11 +54,22 @@ const kpi = (label, value, sub) => h('div', { class: 'kpi' }, h('div', { class: 
 const card = (title, ...body) => h('div', { class: 'card' }, h('h2', {}, title), ...body);
 const kv = (pairs) => h('dl', { class: 'list-kv' }, pairs.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)]));
 
+function emitterBanner() {
+  if (!locked()) return null;
+  return h('div', { class: 'flash warn' }, `Modo Emisor Principal: las órdenes y la administración solo se aceptan desde «${state.emitter.device.name}». Esta consola es de supervisión y emergencia (revocar, desconectar, reasignar el emisor).`);
+}
+
+async function setPrimary(r) {
+  const password = prompt(`«${r.name}» será el ÚNICO dispositivo que podrá dar órdenes y administrar el sistema. Esta consola quedará en modo supervisión y emergencia.\n\nConfirme su contraseña:`);
+  if (password) act(() => api('POST', `/api/devices/${r.id}/primary`, { password }), `«${r.name}» es ahora el Emisor Principal`);
+}
+
 // ---------------- Vistas ----------------
 
 const views = {
   overview(s) {
     return [
+      emitterBanner(s),
       h('div', { class: 'kpis' },
         kpi('Estado operativo', pill(s.overall), `arranque ${s.boot?.durationMs ?? '—'} ms`),
         kpi('Dispositivos conectados', s.communications.connected, `${s.devices?.disconnected ?? 0} desconectados · ${s.devices?.blocked ?? 0} bloqueados`),
@@ -67,6 +82,8 @@ const views = {
         card('Estado de servicios', table([['Servicio', (r) => r.name], ['Estado', (r) => pill(r.status)], ['Detalle', (r) => r.detail]], s.services)),
         card('Estado de seguridad', kv([
           ['Estado', pill(s.security.status)], ['Transporte cifrado', s.security.tls ? 'sí' : 'NO (solo desarrollo)'],
+          ['Dirección pública', s.security.publicUrl ?? 'no configurada (CCC_PUBLIC_URL)'], ['HTTPS obligatorio', s.security.httpsRequired ? 'sí' : 'no'],
+          ['Credenciales por renovar', s.security.credentialsToRenew?.map((d) => d.name).join(', ') || 'ninguna'],
           ['Sesiones activas', s.security.activeSessions], ['Cuentas bloqueadas', s.security.lockedAccounts.map((a) => a.username).join(', ') || 'ninguna'],
           ['IPs bloqueadas', s.security.blockedIps.map((b) => b.ip).join(', ') || 'ninguna'],
           ['Eventos 24 h', `${s.security.events24h.security ?? 0} seguridad · ${s.security.events24h.critical ?? 0} críticos`],
@@ -80,6 +97,11 @@ const views = {
           ['Registrados', s.devices?.registered ?? 0], ['Conectados', s.devices?.connected ?? 0], ['Desconectados', s.devices?.disconnected ?? 0],
           ['Bloqueados', s.devices?.blocked ?? 0], ['Pendientes de aprobación', s.devices?.pending ?? 0],
           ['Por tipo', s.devices ? `${s.devices.byKind.agent} agentes · ${s.devices.byKind.client} clientes · ${s.devices.byKind.assistant} asistentes IA` : '—'],
+        ])),
+        card('Emisor Principal', kv([
+          ['Modelo', s.emitter?.singleEmitter ? 'emisor único' : 'control por roles'],
+          ['Emisor', s.emitter?.device ? s.emitter.device.name : 'sin designar (todas las cuentas operan según su rol)'],
+          ['Conexión', s.emitter?.device ? (s.emitter.device.online ? pill('online') : h('span', { class: 'muted' }, 'offline')) : '—'],
         ])),
         card('Memoria operativa', kv([
           ['Conversaciones', `${s.memory?.conversations ?? 0} (${s.memory?.openConversations ?? 0} abiertas)`], ['Mensajes', s.memory?.messages ?? 0],
@@ -103,18 +125,23 @@ const views = {
       card('Dispositivos conectados', table([
         ['Dispositivo', (r) => r.name], ['Tipo', (r) => r.kind], ['Propietario', (r) => r.owner], ['Estado', (r) => pill(r.unresponsive ? 'sin respuesta' : r.status ?? 'conectado')],
         ['Tiempo de actividad', (r) => fmtDur(r.uptimeSeconds)], ['Último latido', (r) => `${Math.round(r.lastHeartbeatAgoMs / 1000)} s`], ['IP', (r) => r.ip, 'mono'],
-        ['', (r) => can('devices.manage') ? h('button', { class: 'small danger', onclick: () => act(() => api('POST', `/api/devices/${r.deviceId}/disconnect`), 'Dispositivo desconectado') }, 'Desconectar') : ''],
+        ['', (r) => canEmit('devices.manage', 'disconnect') ? h('button', { class: 'small danger', onclick: () => act(() => api('POST', `/api/devices/${r.deviceId}/disconnect`), 'Dispositivo desconectado') }, 'Desconectar') : ''],
       ], s.communications.devices, 'No hay dispositivos conectados')),
       h('div', { class: 'spacer' }),
       card('Dispositivos registrados',
         h('div', { class: 'actions mb' }, fbtn('all', 'Todos'), fbtn('connected', 'Conectados'), fbtn('disconnected', 'Desconectados'), fbtn('blocked', 'Bloqueados'), fbtn('pending', 'Pendientes')),
         table([
-          ['ID', (r) => r.id, 'mono'], ['Nombre', (r) => r.name], ['Tipo', (r) => r.kind], ['Propietario', (r) => r.owner], ['Estado', (r) => pill(labels[group(r)])],
+          ['ID', (r) => r.id, 'mono'], ['Nombre', (r) => h('span', {}, r.name, r.primary ? h('span', { class: 'pill s-primary' }, 'Emisor Principal') : null)], ['Tipo', (r) => r.kind], ['Propietario', (r) => r.owner], ['Estado', (r) => pill(labels[group(r)])],
+          ['Sesiones', (r) => (r.connection.online ? `${r.connection.sessions ?? 1} · ${r.connection.transport === 'mcp-http' ? 'MCP HTTPS' : 'WebSocket'}` : '—')],
           ['Visto por última vez', (r) => fmtTime(r.lastSeenAt)],
         ], shown)),
       h('div', { class: 'spacer' }),
-      card('Gestión de conectores (asistentes de IA)', table([
-        ['Conector', (r) => r.name], ['Proveedor', (r) => r.provider ?? '—'], ['Protocolo', (r) => r.protocol ?? '—'], ['Propietario', (r) => r.owner],
+      card('Gestión de conectores (asistentes de IA)',
+        h('p', { class: 'muted' }, s.security.publicUrl
+          ? `Claude en la tablet: añada un conector personalizado con la URL ${s.security.publicUrl}/mcp/<credencial del dispositivo>`
+          : 'Para conectar Claude en la tablet, publique el Hub con HTTPS y defina CCC_PUBLIC_URL (ver deploy/PUBLICACION.md).'),
+        table([
+        ['Conector', (r) => h('span', {}, r.name, r.primary ? h('span', { class: 'pill s-primary' }, 'Emisor Principal') : null)], ['Proveedor', (r) => r.provider ?? '—'], ['Protocolo', (r) => r.protocol ?? '—'], ['Sesiones', (r) => r.sessions, 'num'], ['Propietario', (r) => r.owner],
         ['Autorización', (r) => pill(r.status)], ['Conexión', (r) => (r.online ? pill('online') : h('span', { class: 'muted' }, 'offline'))], ['Tiempo activo', (r) => fmtDur(r.uptimeSeconds)],
       ], connectors, 'No hay asistentes registrados')),
     ];
@@ -122,7 +149,7 @@ const views = {
 
   async modules() {
     const mods = await api('GET', '/api/modules');
-    const manage = can('modules.manage');
+    const manage = canEmit('modules.manage');
     const btn = (label, fn, cls = 'small ghost') => h('button', { class: cls, onclick: fn }, label);
     return [
       h('div', { class: 'kpis' },
@@ -207,18 +234,19 @@ const views = {
         ['Último acceso', (r) => fmtTime(r.lastLoginAt)],
         ['', (r) => h('div', { class: 'actions' },
           r.lockedUntil ? h('button', { class: 'small', onclick: () => act(() => api('POST', `/api/users/${r.id}/unlock`), 'Usuario desbloqueado') }, 'Desbloquear') : null,
-          h('button', { class: 'small ghost', onclick: () => act(() => api('PATCH', `/api/users/${r.id}`, { disabled: !r.disabled }), 'Usuario actualizado') }, r.disabled ? 'Habilitar' : 'Deshabilitar'))],
+          canEmit('users.manage') ? h('button', { class: 'small ghost', onclick: () => act(() => api('PATCH', `/api/users/${r.id}`, { disabled: !r.disabled }), 'Usuario actualizado') }, r.disabled ? 'Habilitar' : 'Deshabilitar') : null)],
       ], users)));
     }
     if (can('devices.manage')) {
       const devices = await api('GET', '/api/devices');
-      out.push(card('Dispositivos', table([
-        ['ID', (r) => r.id, 'mono'], ['Nombre', (r) => r.name], ['Tipo', (r) => r.kind], ['Propietario', (r) => r.owner], ['Estado', (r) => pill(r.status)],
+      out.push(Object.assign(card('Dispositivos', table([
+        ['ID', (r) => r.id, 'mono'], ['Nombre', (r) => h('span', {}, r.name, r.primary ? h('span', { class: 'pill s-primary' }, 'Emisor Principal') : null)], ['Tipo', (r) => r.kind], ['Propietario', (r) => r.owner], ['Estado', (r) => pill(r.status)],
         ['', (r) => h('div', { class: 'actions' },
-          r.status === 'pending' ? h('button', { class: 'small', onclick: () => act(() => api('POST', `/api/devices/${r.id}/approve`), 'Dispositivo aprobado') }, 'Aprobar') : null,
-          r.status === 'approved' ? h('button', { class: 'small ghost', onclick: () => act(() => api('POST', `/api/devices/${r.id}/rotate`), (x) => `Nueva credencial (se muestra una vez):\n${x.credential}`) }, 'Rotar credencial') : null,
+          r.status === 'pending' && canEmit('devices.manage') ? h('button', { class: 'small', onclick: () => act(() => api('POST', `/api/devices/${r.id}/approve`), 'Dispositivo aprobado') }, 'Aprobar') : null,
+          r.status === 'approved' && canEmit('devices.manage') ? h('button', { class: 'small ghost', onclick: () => act(() => api('POST', `/api/devices/${r.id}/rotate`), (x) => `Nueva credencial (se muestra una vez):\n${x.credential}`) }, 'Rotar credencial') : null,
+          r.status === 'approved' && !r.primary && ['assistant', 'client'].includes(r.kind) ? h('button', { class: 'small ghost', onclick: () => setPrimary(r) }, 'Hacer Emisor Principal') : null,
           r.status !== 'revoked' ? h('button', { class: 'small danger', onclick: () => confirm(`¿Revocar ${r.name}?`) && act(() => api('POST', `/api/devices/${r.id}/revoke`), 'Dispositivo revocado') }, 'Revocar') : h('button', { class: 'small ghost', onclick: () => act(() => api('DELETE', `/api/devices/${r.id}`), 'Dispositivo eliminado') }, 'Eliminar'))],
-      ], devices)));
+      ], devices)), { className: 'card full' }));
     }
     if (can('security.manage')) {
       const sessions = await api('GET', '/api/sessions');
@@ -231,7 +259,14 @@ const views = {
       const b = await api('GET', '/api/backups');
       out.push(card('Respaldos', table([['Archivo', (r) => r.file, 'mono'], ['Tamaño', (r) => `${Math.round(r.size / 1024)} KB`, 'num'], ['Fecha', (r) => fmtTime(r.createdAt)]], b.items.slice(0, 10))));
     }
-    return out.length ? [h('div', { class: 'grid wide' }, out)] : [card('Administración', h('p', { class: 'muted' }, 'Su rol no tiene permisos administrativos.'))];
+    if (state.emitter?.active && can('devices.manage')) {
+      out.unshift(card('Emisor Principal', kv([['Dispositivo', state.emitter.device.name], ['Propietario', state.emitter.device.owner]]),
+        h('button', { class: 'small danger', onclick: async () => {
+          const password = prompt('Quitar el Emisor Principal devuelve el control a la consola. Confirme su contraseña:');
+          if (password) act(() => api('POST', '/api/emitter/clear', { password }), 'Emisor Principal retirado');
+        } }, 'Quitar Emisor Principal')));
+    }
+    return out.length ? [emitterBanner(), h('div', { class: 'grid wide' }, out)] : [card('Administración', h('p', { class: 'muted' }, 'Su rol no tiene permisos administrativos.'))];
   },
 };
 
@@ -244,7 +279,7 @@ const forms = {
     return h('div', { class: 'card mb' }, h('div', { class: 'row' }, h('label', {}, 'Severidad', sev), h('label', {}, 'Evento', ev)));
   },
   tasks() {
-    if (!can('intents.submit')) return null;
+    if (!canEmit('intents.submit')) return null;
     const f = h('form', { class: 'card mb' },
       h('h2', {}, 'Enviar intención'),
       h('div', { class: 'row' },
@@ -264,7 +299,7 @@ const forms = {
   },
   admin() {
     const blocks = [];
-    if (can('users.manage')) {
+    if (canEmit('users.manage')) {
       const f = h('form', { class: 'card' }, h('h2', {}, 'Crear usuario'), h('div', { class: 'row' },
         h('label', {}, 'Usuario', h('input', { name: 'username', required: true })),
         h('label', {}, 'Contraseña (mín. 12)', h('input', { name: 'password', type: 'password', minlength: 12, required: true })),
@@ -273,7 +308,7 @@ const forms = {
       f.addEventListener('submit', async (e) => { e.preventDefault(); if (await act(() => api('POST', '/api/users', Object.fromEntries(new FormData(f))), 'Usuario creado')) f.reset(); });
       blocks.push(f);
     }
-    if (can('devices.enroll')) {
+    if (canEmit('devices.enroll')) {
       const f = h('form', { class: 'card' }, h('h2', {}, 'Registrar dispositivo'), h('div', { class: 'row' },
         h('label', {}, 'Nombre', h('input', { name: 'name', required: true, placeholder: 'Claude Tablet' })),
         h('label', {}, 'Tipo', h('select', { name: 'kind' }, ['client', 'agent', 'assistant'].map((r) => h('option', {}, r)))),
@@ -281,7 +316,7 @@ const forms = {
       f.addEventListener('submit', async (e) => { e.preventDefault(); if (await act(() => api('POST', '/api/devices', Object.fromEntries(new FormData(f))), (r) => `Dispositivo ${r.device.id} pendiente de aprobación.\nCredencial (se muestra una sola vez):\n${r.credential}`)) f.reset(); });
       blocks.push(f);
     }
-    if (can('backups.manage')) blocks.push(h('div', { class: 'card' }, h('h2', {}, 'Respaldo manual'), h('button', { onclick: () => act(() => api('POST', '/api/backups'), (r) => `Respaldo creado: ${r.file}`) }, 'Crear respaldo ahora')));
+    if (canEmit('backups.manage')) blocks.push(h('div', { class: 'card' }, h('h2', {}, 'Respaldo manual'), h('button', { onclick: () => act(() => api('POST', '/api/backups'), (r) => `Respaldo creado: ${r.file}`) }, 'Crear respaldo ahora')));
     return blocks.length ? h('div', { class: 'grid' }, blocks) : null;
   },
 };
@@ -320,6 +355,9 @@ async function refresh(force = false) {
   state.busy = true;
   try {
     const s = await api('GET', '/api/status');
+    const wasLocked = locked();
+    state.emitter = s.emitter;
+    if (wasLocked !== locked()) { state.busy = false; return selectTab(state.tab); }
     $('#overall').className = `pill s-${s.overall}`;
     $('#overall').textContent = s.overall.toUpperCase();
     $('#version').textContent = `v${s.version}`;

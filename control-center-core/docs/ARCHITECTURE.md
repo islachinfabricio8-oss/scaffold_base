@@ -81,6 +81,30 @@ Los asistentes se conectan como dispositivos `assistant` mediante **conectores**
 núcleo. El conector informa de su proveedor y protocolo (`connectors.list`); cambiar o añadir un proveedor
 de IA no requiere tocar el núcleo, los módulos ni la memoria.
 
+## Modelo de Emisor Único (RT-027 / RS-018 / RA-001 / RE-001)
+
+```
+Usuario → Claude Tablet (Emisor Principal, conector MCP por HTTPS) → Hub → agentes (laptop, servidores) → recursos
+```
+
+`EmitterPolicy` (`src/security/emitter-policy.js`) se aplica en `runOperation`, después del control por
+roles: si hay un Emisor Principal designado, las operaciones que emiten o administran solo se aceptan desde
+él. Los demás dispositivos son receptores operativos; la consola web, de supervisión y emergencia.
+
+## Arquitectura cloud pública (v1.1: RT-028 / RT-029 / RT-030 / RS-019 / RS-020 / RE-002)
+
+```
+Usuario → Claude Tablet (único emisor) → Internet → Hub (fuente de verdad, HTTPS) → Agente (laptop) → recursos locales
+                                                       └→ Claude Desktop (recurso asistido: tareas delegadas)
+```
+
+- El Hub se publica con HTTPS en modo cloud o en modo local publicado (Cloudflare Tunnel), sin cambios del
+  núcleo ([deploy/PUBLICACION.md](../deploy/PUBLICACION.md)).
+- Claude Tablet no accede a nada de la laptop directamente: todo pasa por el Hub, que enruta a agentes,
+  módulos o asistentes. Claude Desktop recibe tareas delegadas (`target.type = "assistant"`), las toma y
+  entrega resultados; nunca tiene autoridad de control.
+- La memoria del Hub (`memory.get`) incluye estado operativo y tareas: ningún asistente es fuente oficial.
+
 ## Persistencia
 
 SQLite embebido (`node:sqlite`) en modo WAL: usuarios, sesiones, dispositivos, auditoría (con índices por

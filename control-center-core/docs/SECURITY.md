@@ -20,6 +20,14 @@ autentica y autoriza de nuevo; ninguna ubicación de red otorga confianza.
 | Módulos | Integridad SHA-256 y firma Ed25519 opcional/obligatoria; ejecución aislada sin acceso a BD, secretos ni entorno |
 | Auditoría | Todo acceso denegado, inicio/cierre de sesión, conexión/desconexión, cambio de dispositivo/usuario/módulo, error y alerta se registra con fecha, evento, origen, acción, resultado y estado final |
 
+## Emisor Principal (RT-027 / RS-018)
+
+Con un Emisor Principal designado, solo él emite órdenes y administra. La consola web conserva únicamente
+consultas y acciones de emergencia: revocar y desconectar dispositivos, revocar sesiones, deshabilitar
+cuentas comprometidas, desbloquear usuarios e IPs y designar o retirar el emisor (con reconfirmación de contraseña). Si se pierde la tablet:
+**revóquela desde la consola**; el control vuelve al modelo por roles y puede designarse una tablet nueva.
+La política puede desactivarse con `security.singleEmitter: false`.
+
 ## Respuesta a incidentes (objetivo ≤ 30 min, RS-015)
 
 | Situación | Acción | Tiempo |
