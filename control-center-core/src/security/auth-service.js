@@ -184,6 +184,16 @@ export class AuthService {
       WHERE s.revoked_at IS NULL AND s.last_activity_at >= ? ORDER BY s.last_activity_at DESC`).all(idleCut).map((r) => ({ ...r }));
   }
 
+  // Reconfirmación de identidad para operaciones críticas (p. ej. designar el Emisor Principal desde la consola).
+  async confirmPassword(userId, password) {
+    const u = this.getUser(userId);
+    const ok = !!u && typeof password === 'string' && (await verifyPassword(password, u.password_hash));
+    if (!ok) {
+      this.audit.record({ event: 'security.reauth_failed', source: 'core:auth', action: 'confirm_password', actor: u?.username ?? userId, user: u?.username ?? null, result: 'failure', severity: 'security', finalState: 'rechazado' });
+      throw forbidden('Contraseña incorrecta: confirme su identidad para esta operación');
+    }
+  }
+
   async changePassword(userId, current, next, sessionId) {
     const u = this.getUser(userId);
     if (!u || !(await verifyPassword(current ?? '', u.password_hash))) throw forbidden('Contraseña actual incorrecta');

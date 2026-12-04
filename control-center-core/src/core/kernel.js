@@ -22,6 +22,8 @@ import { Supervisor } from '../hub/supervisor.js';
 import { buildOperations } from '../hub/operations.js';
 import { createHttpServer } from '../hub/http-server.js';
 import { WsGateway } from '../hub/ws-gateway.js';
+import { McpHttpEndpoint } from '../connectors/mcp-http.js';
+import { EmitterPolicy } from '../security/emitter-policy.js';
 
 export class Kernel {
   constructor(overrides = {}, { logger } = {}) {
@@ -62,6 +64,8 @@ export class Kernel {
     this.memory = new MemoryService({ db: this.db, audit: this.audit, bus: this.bus });
     this.backups = new BackupService({ db: this.db, dir: path.join(c.paths.data, 'backups'), keep: c.backup.keep, audit: this.audit, logger: this.logger });
     this.supervisor = new Supervisor(this);
+    this.emitter = new EmitterPolicy(this);
+    this.mcpHttp = new McpHttpEndpoint(this);
     this.operations = buildOperations(this);
 
     const boot = await this.auth.ensureBootstrapAdmin(process.env.CCC_ADMIN_PASSWORD);
@@ -120,6 +124,7 @@ export class Kernel {
     this.timers.forEach(clearInterval);
     this.supervisor.stop();
     await this.gateway.close();
+    this.mcpHttp.close();
     await new Promise((r) => { this.server.close(() => r()); this.server.closeAllConnections?.(); });
     await this.modules.stop();
     this.audit.record({ event: 'system.stopped', source: 'core:kernel', action: 'stop', result: 'success', finalState: 'detenido', details: { reason } });

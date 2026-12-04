@@ -29,6 +29,8 @@ export const DEFAULTS = {
     lockoutThreshold: 5, // RS-010
     lockoutMinutes: 15, // RS-010
     passwordMinLength: 12,
+    // RT-027 / RS-018: con un Emisor Principal designado, solo él emite órdenes y operaciones administrativas.
+    singleEmitter: true,
     suspicious: {
       windowSeconds: 300,
       maxFailuresPerIp: 10,
@@ -64,6 +66,7 @@ export const DEFAULTS = {
     maxRetries: 5,
     maxMessageBytes: 1024 * 1024,
     maxConnections: 100, // RT-003 objetivo futuro
+    maxSessionsPerDevice: 5, // asistentes y clientes: varias sesiones simultáneas (p. ej. Claude Desktop + Claude Code)
     queuedTaskTtlMs: 60 * 60 * 1000,
   },
   tasks: { timeoutMs: 60000, retentionDays: 365 },

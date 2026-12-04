@@ -81,6 +81,16 @@ Los asistentes se conectan como dispositivos `assistant` mediante **conectores**
 núcleo. El conector informa de su proveedor y protocolo (`connectors.list`); cambiar o añadir un proveedor
 de IA no requiere tocar el núcleo, los módulos ni la memoria.
 
+## Modelo de Emisor Único (RT-027 / RS-018 / RA-001 / RE-001)
+
+```
+Usuario → Claude Tablet (Emisor Principal, conector MCP por HTTPS) → Hub → agentes (laptop, servidores) → recursos
+```
+
+`EmitterPolicy` (`src/security/emitter-policy.js`) se aplica en `runOperation`, después del control por
+roles: si hay un Emisor Principal designado, las operaciones que emiten o administran solo se aceptan desde
+él. Los demás dispositivos son receptores operativos; la consola web, de supervisión y emergencia.
+
 ## Persistencia
 
 SQLite embebido (`node:sqlite`) en modo WAL: usuarios, sesiones, dispositivos, auditoría (con índices por

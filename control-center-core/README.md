@@ -89,6 +89,11 @@ resultado → Hub → Claude → usuario
 La IA no reemplaza al núcleo: el Hub conserva la autoridad sobre ejecución, seguridad y auditoría, y el
 asistente opera con el mínimo privilegio (intersección de su tipo y del rol de su propietario).
 
+**Emisor Principal (RT-027 / RS-018):** la tablet del propietario, con Claude, puede designarse como único
+origen de órdenes y administración. Se conecta con el **conector remoto** (`https://<hub>/mcp/<credencial>`,
+para la app de Claude en tablet o móvil); la laptop y demás equipos quedan como agentes y recursos asistidos,
+y la consola web como supervisión y emergencia.
+
 **Memoria centralizada (RT-026 / RS-017):** cada instancia de Claude (tablet, laptop…) es una sesión de IA
 independiente; la continuidad vive en el Hub. Conversaciones, datos recordados, notas e historial de tareas
 pertenecen al usuario y los ve cualquiera de sus dispositivos, de modo que un trabajo empezado en Claude
@@ -131,11 +136,11 @@ Configuración completa: `settings/config.example.json` → copiar a `settings/c
 npm test
 ```
 
-44 pruebas automatizadas cubren seguridad (bloqueo, MFA, sesiones, RBAC, revocación, bloqueo de IP),
+47 pruebas automatizadas cubren seguridad (bloqueo, MFA, sesiones, RBAC, revocación, bloqueo de IP),
 módulos (integridad, aislamiento ante excepciones, cuelgues y agotamiento de memoria, gestión en caliente,
 dependencias, capacidad 50/25, tiempos de arranque), comunicaciones extremo a extremo (agente, cola sin
 conexión, reconexión, desconexión remota, 20 dispositivos concurrentes), Claude Connector (en proceso y
-como proceso MCP real), memoria compartida entre asistentes y su aislamiento por usuario, recuperación tras reinicio, consultas sobre 1 millón de registros de auditoría y
+como proceso MCP real), memoria compartida entre asistentes y su aislamiento por usuario, Emisor Principal, conector remoto MCP por HTTPS, varias sesiones por asistente, recuperación tras reinicio, consultas sobre 1 millón de registros de auditoría y
 HTTPS/WSS con certificado propio. Detalle requisito por requisito: [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md).
 
 ## Estado y límites conocidos de esta primera versión

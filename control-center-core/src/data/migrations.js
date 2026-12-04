@@ -171,4 +171,9 @@ export const MIGRATIONS = [
     SELECT user_id, 'note', NULL, text, device_id, ts, ts FROM context_notes WHERE user_id IS NOT NULL;
   DROP TABLE context_notes;
   `,
+
+  // v3 — RT-027 / RS-018: Emisor Principal único.
+  `
+  ALTER TABLE devices ADD COLUMN is_primary INTEGER NOT NULL DEFAULT 0;
+  `,
 ];

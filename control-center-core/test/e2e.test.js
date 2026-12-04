@@ -58,7 +58,7 @@ test('RT-005 / RT-006: tareas encoladas sin conexión se entregan al reconectar;
   // Corte abrupto de la conexión: el agente se reconecta solo, primer intento antes de 5 s.
   const reconnected = new Promise((r) => agent.conn.once('ready', r));
   const t0 = Date.now();
-  t.kernel.gateway.conns.get(dev.id).ws.terminate();
+  t.kernel.gateway.latest(dev.id).ws.terminate();
   await reconnected;
   assert.ok(Date.now() - t0 < 5000, `reconexión en ${Date.now() - t0} ms`);
   const after = await t.admin('POST', '/api/tasks', { target: { type: 'agent', id: dev.id }, action: 'ping', wait: 5000 });

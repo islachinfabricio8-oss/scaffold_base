@@ -13,7 +13,7 @@ export class WsGateway {
   constructor(k, server) {
     this.k = k;
     this.cfg = k.config.comms;
-    this.conns = new Map(); // deviceId -> conn
+    this.devs = new Map(); // deviceId -> Set<conn> (agentes: 1 sesión; asistentes/clientes: hasta maxSessionsPerDevice)
     this.sockets = new Set();
     this.wss = new WebSocketServer({
       server,
@@ -31,6 +31,8 @@ export class WsGateway {
       k.bus.subscribe('device.revoked', ({ data }) => this.disconnect(data.deviceId, data.reason, 'system')),
       // Cambio de rol o deshabilitación del propietario: se fuerza una nueva autenticación con los permisos vigentes.
       k.bus.subscribe('user.privileges_changed', ({ data }) => this.reauthenticateOwner(data.userId)),
+      // RS-018: al cambiar el Emisor Principal cambian los permisos de todos los dispositivos emisores.
+      k.bus.subscribe('device.primary_changed', () => this.reauthenticateAll((c) => c.principal.deviceKind !== 'agent')),
       k.bus.subscribe('modules.changed', ({ data }) => this.broadcast('modules', 'modules.changed', data)),
       k.bus.subscribe('security.alert', ({ data }) => this.broadcast('alerts', 'security.alert', { kind: data.kind })),
       k.bus.subscribe('device.connected', ({ data }) => this.broadcast('devices', 'device.connected', data)),
@@ -51,6 +53,19 @@ export class WsGateway {
     ws.on('pong', () => { conn.alive = true; });
     ws.on('error', () => {});
   }
+
+  *allConns() { for (const set of this.devs.values()) yield* set; }
+
+  // Sesión más reciente del dispositivo (destino de los envíos dirigidos).
+  latest(deviceId) {
+    const set = this.devs.get(deviceId);
+    if (!set) return null;
+    let last = null;
+    for (const c of set) if (c.ws.readyState === 1) last = c;
+    return last;
+  }
+
+  oldest(deviceId) { const set = this.devs.get(deviceId); return set ? set.values().next().value ?? null : null; }
 
   rawSend(conn, msg) {
     if (conn.ws.readyState !== 1) return false;
@@ -160,18 +175,27 @@ export class WsGateway {
     clearTimeout(conn.authTimer);
     const { device, principal } = r;
     principal.ip = conn.ip;
-    const previous = this.conns.get(device.id);
-    if (previous) { previous.replaced = true; this.closeConn(previous, 4409, 'Sesión reemplazada por una nueva conexión'); }
+    const set = this.devs.get(device.id) ?? new Set();
+    // Agentes: una sola sesión (enrutamiento de tareas). Asistentes y clientes: varias sesiones simultáneas
+    // (p. ej. el chat de Claude Desktop y Claude Code con la misma credencial); se descarta la más antigua al superar el límite.
+    const max = device.kind === 'agent' ? 1 : Math.max(1, this.cfg.maxSessionsPerDevice ?? 5);
+    for (const old of [...set].slice(0, Math.max(0, set.size - max + 1))) {
+      old.replaced = true;
+      set.delete(old);
+      this.closeConn(old, 4409, 'Sesión reemplazada por una nueva conexión');
+    }
+    const firstSession = set.size === 0;
     conn.authed = true;
     conn.principal = principal;
     conn.lastHeartbeat = Date.now();
-    this.conns.set(device.id, conn);
+    set.add(conn);
+    this.devs.set(device.id, set);
     this.reply(conn, 'auth.ok', {
       deviceId: device.id, name: device.name, kind: device.kind, permissions: principal.permissions,
       heartbeatIntervalMs: this.k.config.supervisor.heartbeatIntervalMs, serverTime: Date.now(),
     }, msg.id);
-    this.k.audit.record({ event: 'device.connected', source: principal.id, action: 'connect', principal, ip: conn.ip, result: 'success', finalState: 'conectado', details: { kind: device.kind, agentVersion: msg.payload.agentVersion ?? null } });
-    this.k.bus.publish('device.connected', { deviceId: device.id, name: device.name, kind: device.kind });
+    this.k.audit.record({ event: 'device.connected', source: principal.id, action: 'connect', principal, ip: conn.ip, result: 'success', finalState: 'conectado', details: { kind: device.kind, sessions: set.size, agentVersion: msg.payload.agentVersion ?? null } });
+    if (firstSession) this.k.bus.publish('device.connected', { deviceId: device.id, name: device.name, kind: device.kind });
     if (device.kind === 'agent') setImmediate(() => this.k.tasks.onAgentConnected(device.id));
   }
 
@@ -183,16 +207,19 @@ export class WsGateway {
     conn.pending.clear();
     if (!conn.authed) return;
     const id = conn.principal.deviceId;
-    if (this.conns.get(id) === conn) this.conns.delete(id);
+    const set = this.devs.get(id);
+    set?.delete(conn);
+    const last = !set || set.size === 0;
+    if (set && last && this.devs.get(id) === set) this.devs.delete(id);
     this.k.devices.touch(id);
     const seconds = Math.round((Date.now() - conn.connectedAt) / 1000);
     this.k.audit.record({ event: 'device.disconnected', source: conn.principal.id, action: 'disconnect', principal: conn.principal, ip: conn.ip, result: 'success', finalState: conn.replaced ? 'reemplazada' : 'desconectado', details: { code, connectedSeconds: seconds } });
-    this.k.bus.publish('device.disconnected', { deviceId: id, code });
+    if (last) this.k.bus.publish('device.disconnected', { deviceId: id, code });
   }
 
   // Entrega confiable: reintento con confirmación (ack) hasta maxRetries (RT-005).
   send(deviceId, type, payload, { reliable = false, onAck, onFail } = {}) {
-    const conn = this.conns.get(deviceId);
+    const conn = this.latest(deviceId);
     if (!conn || conn.ws.readyState !== 1) return false;
     const msg = createMessage(type, payload);
     if (!this.rawSend(conn, msg)) return false;
@@ -231,47 +258,66 @@ export class WsGateway {
   }
 
   broadcast(topic, event, data) {
-    for (const conn of this.conns.values()) if (conn.subscriptions.has(topic)) this.reply(conn, 'event', { topic, event, data });
+    for (const conn of this.allConns()) if (conn.subscriptions.has(topic)) this.reply(conn, 'event', { topic, event, data });
   }
 
   // RS-012: desconexión remota autorizada.
   disconnect(deviceId, reason = 'desconexión remota', actor = 'system') {
-    const conn = this.conns.get(deviceId);
-    if (!conn) return false;
-    this.reply(conn, 'session.end', { reason });
+    const conns = [...(this.devs.get(deviceId) ?? [])];
+    if (!conns.length) return false;
+    for (const conn of conns) this.reply(conn, 'session.end', { reason });
     if (actor !== 'system') this.k.audit.record({ event: 'device.disconnect_forced', source: 'hub:ws', action: 'disconnect', actor, device: deviceId, result: 'success', severity: 'security', finalState: 'desconectado', details: { deviceId, reason } });
-    this.closeConn(conn, 4001, reason);
+    for (const conn of conns) this.closeConn(conn, 4001, reason);
     return true;
   }
 
   reauthenticateOwner(userId) {
-    for (const c of this.conns.values()) {
-      if (c.principal.userId === userId) this.closeConn(c, 4010, 'Privilegios del propietario modificados: vuelva a autenticarse');
-    }
+    this.reauthenticateAll((c) => c.principal.userId === userId, 'Privilegios del propietario modificados: vuelva a autenticarse');
   }
 
-  reportedState(deviceId) { return this.conns.get(deviceId)?.state ?? null; }
+  reauthenticateAll(filter = () => true, reason = 'Permisos modificados: vuelva a autenticarse') {
+    for (const c of [...this.allConns()]) if (filter(c)) this.closeConn(c, 4010, reason);
+  }
 
-  isConnected(deviceId) { return this.conns.get(deviceId)?.ws.readyState === 1; }
+  reportedState(deviceId) {
+    let state = null;
+    for (const c of this.devs.get(deviceId) ?? []) if (c.state?.metrics || c.state?.status) state = c.state;
+    return state;
+  }
+
+  isConnected(deviceId) { return !!this.latest(deviceId); }
+
+  sessionCount(deviceId) { return this.devs.get(deviceId)?.size ?? 0; }
 
   connectionInfo(deviceId) {
-    const c = this.conns.get(deviceId);
-    if (!c) return { online: false };
+    const c = this.oldest(deviceId);
+    if (!c) {
+      // Sesiones MCP por HTTPS (Claude en tablet/móvil/web, sin conexión persistente).
+      const h = this.k.mcpHttp?.info(deviceId);
+      return h ?? { online: false };
+    }
     return {
       online: true, connectedAt: new Date(c.connectedAt).toISOString(), uptimeSeconds: Math.round((Date.now() - c.connectedAt) / 1000),
-      lastHeartbeatAgoMs: Date.now() - c.lastHeartbeat, unresponsive: c.unresponsive, ip: c.ip, status: c.state.status ?? null, pendingMessages: c.pending.size,
+      lastHeartbeatAgoMs: Date.now() - Math.max(...[...this.devs.get(deviceId)].map((x) => x.lastHeartbeat)), unresponsive: [...this.devs.get(deviceId)].every((x) => x.unresponsive),
+      ip: this.latest(deviceId)?.ip ?? c.ip, status: this.reportedState(deviceId)?.status ?? null, pendingMessages: c.pending.size, sessions: this.sessionCount(deviceId), transport: 'websocket',
     };
   }
 
   list() {
-    return [...this.conns.values()].map((c) => ({ deviceId: c.principal.deviceId, name: c.principal.deviceName, kind: c.principal.deviceKind, owner: c.principal.username, ...this.connectionInfo(c.principal.deviceId) }));
+    const out = [];
+    for (const [id, set] of this.devs) {
+      const c = set.values().next().value;
+      if (c) out.push({ deviceId: id, name: c.principal.deviceName, kind: c.principal.deviceKind, owner: c.principal.username, ...this.connectionInfo(id) });
+    }
+    for (const h of this.k.mcpHttp?.list() ?? []) if (!this.devs.has(h.deviceId)) out.push(h);
+    return out;
   }
 
   // RT-025: un dispositivo sin latido durante failureThresholdMs (< 10 s) se marca como fallido.
   checkHeartbeats() {
     const now = Date.now();
     const threshold = this.k.config.supervisor.failureThresholdMs;
-    for (const c of this.conns.values()) {
+    for (const c of this.allConns()) {
       const silence = now - c.lastHeartbeat;
       if (silence > threshold && !c.unresponsive) {
         c.unresponsive = true;

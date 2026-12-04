@@ -1,8 +1,17 @@
 # Claude Connector
 
-Puente entre **Claude** y **Control Center Core** basado en el [Model Context Protocol](https://modelcontextprotocol.io) (transporte stdio).
-El conector se ejecuta en el dispositivo donde está Claude y se conecta al Hub por Internet (WSS) como un
-dispositivo de tipo `assistant`. No necesita red local compartida ni conexión directa con otros dispositivos.
+Puente entre **Claude** y **Control Center Core** basado en el [Model Context Protocol](https://modelcontextprotocol.io).
+Se ofrece de dos formas, con las mismas herramientas:
+
+| Forma | Para | Cómo llega al Hub |
+|---|---|---|
+| **Remota** (MCP por HTTPS, servida por el Hub en `/mcp`) | Claude en **tablet**, móvil o claude.ai (no pueden ejecutar programas locales) | Las peticiones salen de la nube de Anthropic hacia el Hub: el Hub debe estar publicado en Internet con HTTPS |
+| **Local** (stdio, `mcp-server.js`) | Claude Desktop y Claude Code en un ordenador | El conector abre una conexión WSS persistente con el Hub |
+
+En ambos casos el asistente es un dispositivo de tipo `assistant`. No se necesita red local compartida ni
+conexión directa con otros dispositivos. Varias sesiones pueden usar la misma credencial a la vez (por
+ejemplo el chat de Claude Desktop y Claude Code en la misma laptop); para identificarlas por separado en la
+auditoría, registre un dispositivo para cada una.
 
 ```
 Usuario ⇄ Claude ⇄ Claude Connector (MCP) ⇄ Control Center Hub ⇄ Módulo / Agente
@@ -20,7 +29,24 @@ ccc devices approve dev_xxxxxxxx
 Los permisos efectivos del asistente son la intersección entre los del tipo `assistant` y el rol del usuario
 propietario (mínimo privilegio). Un asistente nunca puede gestionar usuarios, módulos ni dispositivos.
 
-## 2. Configurar Claude
+## 2a. Claude en la tablet (Emisor Principal) — conector remoto
+
+1. Publique el Hub en Internet con HTTPS (ver `deploy/`: Docker + Caddy con certificado automático, o un túnel
+   HTTPS hacia el equipo donde corre el Hub).
+2. En la app o web de Claude: *Configuración → Conectores → Añadir conector personalizado*, con la URL:
+
+   ```
+   https://hub.ejemplo.com/mcp/dev_xxxxxxxx.SECRETO
+   ```
+
+   La URL contiene la credencial del dispositivo: trátela como una contraseña. Si se expone, rótela o revóquela
+   desde el panel (efecto inmediato). Clientes que permitan cabeceras pueden usar `POST /mcp` con
+   `Authorization: Bearer dev_xxxxxxxx.SECRETO`.
+3. Designe la tablet como **Emisor Principal** (panel → Administración → *Hacer Emisor Principal*).
+
+Cada petición se vuelve a autenticar; las sesiones MCP caducan tras 30 min de inactividad (RT-012).
+
+## 2b. Claude Desktop / Claude Code en un ordenador — conector local
 
 **Claude Code**
 
@@ -68,6 +94,13 @@ claude mcp add control-center \
 | `continuar_conversacion` | `memory.conversations.get` | Retoma una conversación (aunque empezara en otro dispositivo) |
 | `registrar_mensaje` | `memory.conversations.append` | Añade un turno (usuario / asistente) a la conversación activa |
 | `ver_conversacion` | `memory.conversations.get` | Mensajes con el dispositivo desde el que se escribió cada uno |
+
+### Emisor Principal (RT-027 / RS-018)
+
+Cuando hay un Emisor Principal designado, solo ese dispositivo (la tablet) puede ejecutar intenciones, tareas y
+operaciones administrativas; actúa con los permisos del rol de su propietario. El resto de asistentes (p. ej.
+Claude Desktop en la laptop) son recursos asistidos: consultan estado, contexto y memoria, y registran
+conversaciones, pero sus órdenes se rechazan con el motivo «emisor único».
 
 ### Sesiones independientes, memoria compartida (RS-017 / RT-026)
 

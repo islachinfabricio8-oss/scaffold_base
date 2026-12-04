@@ -62,6 +62,9 @@ const ROUTES = [
   ['GET', '/api/backups', 'backups.list', () => ({})],
   ['POST', '/api/backups', 'backups.create', () => ({})],
   ['GET', '/api/settings', 'settings.get', () => ({})],
+  ['GET', '/api/emitter', 'devices.primary.get', () => ({})],
+  ['POST', '/api/devices/:id/primary', 'devices.primary.set', pb],
+  ['POST', '/api/emitter/clear', 'devices.primary.clear', b],
 ].map(([method, pattern, op, params]) => {
   const keys = [];
   const re = new RegExp('^' + pattern.replace(/:(\w+)/g, (_, key) => { keys.push(key); return '([^/]+)'; }) + '$');
@@ -82,7 +85,7 @@ export function createHttpServer(k) {
   const { config } = k;
   const tlsEnabled = !!(config.hub.tls.certFile && config.hub.tls.keyFile);
 
-  async function readBody(req) {
+  async function readBody(req, { allowArray = false } = {}) {
     const chunks = [];
     let size = 0;
     for await (const c of req) {
@@ -94,7 +97,7 @@ export function createHttpServer(k) {
     if (!String(req.headers['content-type'] ?? '').includes('application/json')) throw new CccError(415, 'UNSUPPORTED_MEDIA', 'Se requiere application/json');
     try {
       const v = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-      if (v === null || typeof v !== 'object' || Array.isArray(v)) throw new Error();
+      if (v === null || typeof v !== 'object' || (Array.isArray(v) && !allowArray)) throw new Error();
       return v;
     } catch { throw badRequest('JSON inválido'); }
   }
@@ -170,6 +173,11 @@ export function createHttpServer(k) {
         if (!config.hub.publicHealthcheck) throw notFound();
         return send(res, 200, { status: k.supervisor.overall() });
       }
+      // Claude Connector remoto (MCP por HTTPS). La credencial puede ir en la ruta: nunca se registra la URL.
+      if (pathname === '/mcp' || pathname.startsWith('/mcp/')) {
+        req.url_ = new URL('/mcp', 'http://local');
+        return await k.mcpHttp.handle(req, res, { ip, pathname, readBody, send });
+      }
       if (!pathname.startsWith('/api/')) return serveStatic(req, res, pathname);
       if (pathname.startsWith('/api/auth/') && pathname !== '/api/auth/me') {
         const handled = await handleAuthRoute(req, res, pathname, ip);
@@ -201,8 +209,8 @@ export function createHttpServer(k) {
         return send(res, err.status, { error: { code: err.code, message: err.message, details: err.details } });
       }
       status = 500;
-      k.logger.error(`Error no controlado en ${req.method} ${req.url}: ${err.stack}`);
-      k.audit.record({ event: 'system.error', source: 'hub:http', action: `${req.method} ${req.url_?.pathname ?? req.url}`, ip, result: 'failure', severity: 'error', finalState: 'error interno', details: { error: err.message } });
+      k.logger.error(`Error no controlado en ${req.method} ${req.url_?.pathname ?? '?'}: ${err.stack}`);
+      k.audit.record({ event: 'system.error', source: 'hub:http', action: `${req.method} ${req.url_?.pathname ?? '?'}`, ip, result: 'failure', severity: 'error', finalState: 'error interno', details: { error: err.message } });
       return send(res, 500, { error: { code: 'INTERNAL', message: 'Error interno' } });
     } finally {
       k.metrics.recordRequest(performance.now() - t0, status);

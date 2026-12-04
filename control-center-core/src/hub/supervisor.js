@@ -105,6 +105,7 @@ export class Supervisor {
       },
       modules: mods,
       devices: this.devicesSummary(),
+      emitter: k.emitter.summary(),
       memory: k.memory.stats(),
       tasks: k.tasks.counts(),
       metrics,
@@ -117,6 +118,6 @@ export class Supervisor {
 
   summary() {
     const s = this.status();
-    return { overall: s.overall, services: s.services.map(({ name, status }) => ({ name, status })), modules: s.modules, devices: s.devices, connectedDevices: s.communications.connected, securityStatus: s.security.status, tasks24h: s.tasks };
+    return { overall: s.overall, services: s.services.map(({ name, status }) => ({ name, status })), modules: s.modules, devices: s.devices, emitter: s.emitter, connectedDevices: s.communications.connected, securityStatus: s.security.status, tasks24h: s.tasks };
   }
 }
