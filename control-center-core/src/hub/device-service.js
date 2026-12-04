@@ -6,8 +6,9 @@ import { DEVICE_KINDS, devicePermissions, rolePermissions, roleHas } from '../se
 import { toJson, fromJson, plain } from '../data/database.js';
 
 export class DeviceService {
-  constructor({ db, audit, bus, guard }) {
+  constructor({ db, audit, bus, guard, config }) {
     Object.assign(this, { db, audit, bus, guard });
+    this.maxAgeDays = config?.security?.deviceCredentialMaxAgeDays ?? 180;
   }
 
   publicDevice(d) {
@@ -18,7 +19,13 @@ export class DeviceService {
       capabilities: fromJson(d.capabilities, []), metadata: fromJson(d.metadata, {}),
       createdAt: d.created_at, approvedAt: d.approved_at, approvedBy: d.approved_by, revokedAt: d.revoked_at, revokeReason: d.revoke_reason,
       lastSeenAt: d.last_seen_at, lastIp: d.last_ip, primary: !!d.is_primary,
+      credentialIssuedAt: d.credential_issued_at, credentialRenewalDue: d.status === 'approved' && this.renewalDue(d),
     };
+  }
+
+  renewalDue(d) {
+    const issued = Date.parse(d.credential_issued_at ?? d.created_at);
+    return Number.isFinite(issued) && Date.now() - issued > this.maxAgeDays * 86400000;
   }
 
   get(id) { return plain(this.db.prepare('SELECT * FROM devices WHERE id = ?').get(id)); }
@@ -30,8 +37,8 @@ export class DeviceService {
     if (typeof name !== 'string' || !name.trim() || name.length > 80) throw badRequest('Nombre de dispositivo inválido');
     const id = newId('dev');
     const secret = randomToken(32);
-    this.db.prepare('INSERT INTO devices (id, name, kind, owner_user_id, status, secret_hash, metadata, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-      .run(id, name.trim(), kind, principal.userId, 'pending', sha256(secret), toJson(metadata), nowIso());
+    this.db.prepare('INSERT INTO devices (id, name, kind, owner_user_id, status, secret_hash, metadata, created_at, credential_issued_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(id, name.trim(), kind, principal.userId, 'pending', sha256(secret), toJson(metadata), nowIso(), nowIso());
     this.audit.record({ event: 'device.enroll_requested', source: 'core:devices', action: 'enroll', actor: principal.id, ip: principal.ip, device: id, result: 'success', severity: 'security', finalState: 'pendiente de aprobación', details: { deviceId: id, name, kind } });
     this.bus.publish('device.updated', { deviceId: id });
     return { device: this.publicDevice(this.get(id)), credential: `${id}.${secret}` };
@@ -62,7 +69,7 @@ export class DeviceService {
     if (!d) throw notFound('Dispositivo no encontrado');
     if (d.status === 'revoked') throw conflict('No se puede rotar la credencial de un dispositivo revocado');
     const secret = randomToken(32);
-    this.db.prepare('UPDATE devices SET secret_hash = ? WHERE id = ?').run(sha256(secret), id);
+    this.db.prepare('UPDATE devices SET secret_hash = ?, credential_issued_at = ? WHERE id = ?').run(sha256(secret), nowIso(), id);
     this.audit.record({ event: 'device.credential_rotated', source: 'core:devices', device: id, action: 'rotate_credential', actor, result: 'success', severity: 'security', finalState: 'credencial anterior invalidada', details: { deviceId: id } });
     this.bus.publish('device.revoked', { deviceId: id, reason: 'credencial rotada' });
     return { credential: `${id}.${secret}` };

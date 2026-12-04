@@ -28,7 +28,22 @@ export function buildOperations(k) {
     'context.note': { permission: 'context.write', handler: (p, pr) => k.memory.addNote(pr, p.text) },
 
     // RT-026 / RS-017: memoria operativa centralizada, compartida entre todos los dispositivos del mismo usuario.
-    'memory.get': { permission: 'memory.read', handler: (p, pr) => k.memory.snapshot(pr, p) },
+    // RT-030 / RE-002: el Hub es la fuente única de verdad; la memoria incluye también el estado operativo
+    // (tareas activas, delegadas pendientes y resumen del ecosistema) para que ningún asistente dependa de su memoria interna.
+    'memory.get': {
+      permission: 'memory.read',
+      handler: (p, pr) => {
+        const snap = k.memory.snapshot(pr, p);
+        if (can(pr.permissions, 'tasks.read')) {
+          const active = ['queued', 'dispatched', 'running'].flatMap((status) => k.tasks.list({ status, limit: 20 }, pr));
+          snap.tasks = { active, recent: k.tasks.list({ limit: 10 }, pr) };
+        }
+        if (pr.type === 'device' && can(pr.permissions, 'delegated.execute')) snap.delegatedToMe = k.tasks.delegated(pr);
+        if (can(pr.permissions, 'status.read')) snap.system = k.supervisor.summary();
+        snap.source = 'control-center-core';
+        return snap;
+      },
+    },
     'memory.conversations.list': { permission: 'memory.read', handler: (p, pr) => k.memory.listConversations(pr, p) },
     'memory.conversations.start': { permission: 'memory.write', handler: (p, pr) => k.memory.startConversation(pr, p) },
     'memory.conversations.get': { permission: 'memory.read', handler: (p, pr) => k.memory.getConversation(pr, id(p), p) },
@@ -89,6 +104,10 @@ export function buildOperations(k) {
     },
     'tasks.get': { permission: 'tasks.read', handler: async (p, pr) => { const t = k.tasks.get(id(p), pr); return p.wait ? k.tasks.wait(t.id, waitMs(p.wait)) : t; } },
     'tasks.list': { permission: 'tasks.read', handler: (p, pr) => k.tasks.list({ status: p.status, limit: p.limit, targetId: p.targetId }, pr) },
+    // Tareas delegadas a asistentes (recurso asistido, sin autoridad de control).
+    'tasks.delegated': { permission: 'delegated.execute', handler: (p, pr) => k.tasks.delegated(pr, { includeDone: !!p.includeDone, limit: p.limit }) },
+    'tasks.claim': { permission: 'delegated.execute', handler: (p, pr) => k.tasks.claim(id(p), pr) },
+    'tasks.report': { permission: 'delegated.execute', handler: (p, pr) => k.tasks.report(id(p), pr, { ok: p.ok, result: p.result, error: p.error }) },
     'tasks.cancel': { permission: 'tasks.submit', handler: (p, pr) => k.tasks.cancel(id(p), pr) },
 
     'intents.submit': {

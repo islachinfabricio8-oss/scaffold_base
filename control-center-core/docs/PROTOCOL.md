@@ -83,7 +83,7 @@ Los mismos nombres que el catálogo de operaciones (`src/hub/operations.js`): `s
 `capabilities.list`, `context.get`, `context.note`, `devices.list`, `modules.list`, `tasks.submit`,
 `tasks.get`, `tasks.list`, `tasks.cancel`, `intents.submit`, `audit.query`, `memory.get`,
 `memory.conversations.(list|start|get|append|close)`, `memory.facts.(list|set|delete)`, `connectors.list`,
-`devices.primary.(get|set|clear)`, y los administrativos
+`devices.primary.(get|set|clear)`, `tasks.delegated`, `tasks.claim`, `tasks.report` (destino de tarea `assistant`), y los administrativos
 (`devices.*`, `modules.*`, `users.*`, `sessions.*`, `backups.*`) que los tipos de dispositivo actuales no
 pueden invocar por diseño.
 

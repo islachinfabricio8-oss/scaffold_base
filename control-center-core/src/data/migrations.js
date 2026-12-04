@@ -172,8 +172,10 @@ export const MIGRATIONS = [
   DROP TABLE context_notes;
   `,
 
-  // v3 — RT-027 / RS-018: Emisor Principal único.
+  // v3 — RT-027 / RS-018: Emisor Principal único. RS-019: antigüedad de credenciales para su renovación.
   `
   ALTER TABLE devices ADD COLUMN is_primary INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE devices ADD COLUMN credential_issued_at TEXT;
+  UPDATE devices SET credential_issued_at = COALESCE(approved_at, created_at);
   `,
 ];

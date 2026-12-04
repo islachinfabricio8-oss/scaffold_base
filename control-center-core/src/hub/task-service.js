@@ -1,4 +1,4 @@
-// Distribución y seguimiento de tareas: Cliente → Hub → (Módulo | Agente) → Hub → Cliente.
+// Distribución y seguimiento de tareas: Cliente → Hub → (Módulo | Agente | Asistente delegado) → Hub → Cliente.
 import { newId, nowIso } from '../core/ids.js';
 import { badRequest, forbidden, notFound, conflict, unavailable } from '../core/errors.js';
 import { can } from '../security/rbac.js';
@@ -53,7 +53,7 @@ export class TaskService {
 
   submit({ target, action, params = {}, priority = 'normal', intent = null }, principal) {
     if (!can(principal.permissions, 'tasks.submit')) throw forbidden('Permiso tasks.submit requerido');
-    if (!target || !['module', 'agent'].includes(target.type) || typeof target.id !== 'string') throw badRequest('target debe ser { type: "module" | "agent", id }');
+    if (!target || !['module', 'agent', 'assistant'].includes(target.type) || typeof target.id !== 'string') throw badRequest('target debe ser { type: "module" | "agent" | "assistant", id }');
     if (typeof action !== 'string' || !action || action.length > 100) throw badRequest('action inválida');
     if (!PRIORITIES.includes(priority)) throw badRequest(`prioridad inválida (${PRIORITIES.join(', ')})`);
     if (params === null || typeof params !== 'object' || Array.isArray(params)) throw badRequest('params debe ser un objeto');
@@ -67,6 +67,13 @@ export class TaskService {
       const needed = def.permission ?? 'modules.invoke';
       if (!can(principal.permissions, needed)) throw forbidden(`Permiso ${needed} requerido para ${target.id}.${action}`);
       finalParams = this.modules.validateParams(target.id, action, params);
+    } else if (target.type === 'assistant') {
+      // Tarea delegada a un asistente (p. ej. Claude Desktop en la laptop, recurso asistido): queda en cola
+      // hasta que el asistente la toma y reporta su resultado. El asistente no tiene autoridad de control.
+      const d = this.resolveAssistant(target.id);
+      if (d.id === principal.deviceId) throw badRequest('Un asistente no puede delegarse tareas a sí mismo');
+      if (typeof params.instrucciones !== 'string' || !params.instrucciones.trim() || params.instrucciones.length > 20000) throw badRequest('params.instrucciones (texto, máx. 20000) es obligatorio para tareas delegadas');
+      target = { type: 'assistant', id: d.id };
     } else {
       const d = this.devices.get(target.id);
       if (!d || d.kind !== 'agent') throw notFound(`Agente no encontrado: ${target.id}`);
@@ -89,7 +96,45 @@ export class TaskService {
     this.audit.record({ event: 'task.submitted', source: principal.id, action: `${target.type}:${target.id}.${action}`, principal, result: 'accepted', finalState: 'queued', details: { taskId: id, priority } });
     this.changed(id);
     if (target.type === 'module') setImmediate(() => this.runModuleTask(id, principal));
-    else this.dispatchToAgent(id);
+    else if (target.type === 'agent') this.dispatchToAgent(id);
+    else this.bus.publish('task.delegated', { taskId: id, deviceId: target.id });
+    return this.view(this.row(id));
+  }
+
+  resolveAssistant(ref) {
+    const all = this.devices.list().filter((d) => d.kind === 'assistant');
+    const d = all.find((x) => x.id === ref) ?? all.find((x) => x.name.toLowerCase() === String(ref).trim().toLowerCase());
+    if (!d) throw notFound(`Asistente no encontrado: ${ref}. Disponibles: ${all.filter((x) => x.status === 'approved').map((x) => x.name).join(', ') || 'ninguno'}`);
+    if (d.status !== 'approved') throw conflict(`El asistente ${d.name} no está autorizado (estado ${d.status})`);
+    return d;
+  }
+
+  // ---- Lado del asistente delegado (recurso asistido) ----
+  delegated(principal, { includeDone = false, limit = 20 } = {}) {
+    if (principal.type !== 'device') throw forbidden('Solo dispositivos asistentes reciben tareas delegadas');
+    const lim = Math.min(Math.max(Number(limit) || 20, 1), 100);
+    return this.db.prepare(`SELECT * FROM tasks WHERE target_type = 'assistant' AND target_id = ? ${includeDone ? '' : "AND status IN ('queued', 'running')"} ORDER BY ${PRIORITY_ORDER}, created_at LIMIT ${lim}`)
+      .all(principal.deviceId).map((t) => this.view(t));
+  }
+
+  ownDelegated(id, principal) {
+    const t = this.row(id);
+    if (!t || t.target_type !== 'assistant' || t.target_id !== principal.deviceId) throw notFound('Tarea delegada no encontrada');
+    return t;
+  }
+
+  claim(id, principal) {
+    const t = this.ownDelegated(id, principal);
+    if (t.status !== 'queued') throw conflict(`La tarea no está en cola (${t.status})`);
+    this.update(id, { status: 'running', attempts: t.attempts + 1 });
+    this.audit.record({ event: 'task.claimed', source: principal.id, action: t.action, principal, result: 'success', finalState: 'running', details: { taskId: id } });
+    return this.view(this.row(id));
+  }
+
+  report(id, principal, { ok = true, result = null, error = null } = {}) {
+    const t = this.ownDelegated(id, principal);
+    if (FINAL.has(t.status)) throw conflict(`La tarea ya finalizó (${t.status})`);
+    this.complete(id, ok !== false, result, ok === false ? String(error ?? 'sin detalle').slice(0, 2000) : null);
     return this.view(this.row(id));
   }
 
@@ -157,7 +202,7 @@ export class TaskService {
     ok ? this.stats.completed++ : this.stats.failed++;
     const t = this.row(id);
     const originUser = t.origin_user_id ? this.db.prepare('SELECT username FROM users WHERE id = ?').get(t.origin_user_id)?.username : null;
-    this.audit.record({ event: ok ? 'task.completed' : 'task.failed', source: `${t.target_type}:${t.target_id}`, action: t.action, user: originUser, device: t.target_type === 'agent' ? t.target_id : t.origin_device_id, result: ok ? 'success' : 'failure', severity: ok ? 'info' : 'warning', finalState: status, details: { taskId: id, error } });
+    this.audit.record({ event: ok ? 'task.completed' : 'task.failed', source: `${t.target_type}:${t.target_id}`, action: t.action, user: originUser, device: t.target_type === 'module' ? t.origin_device_id : t.target_id, result: ok ? 'success' : 'failure', severity: ok ? 'info' : 'warning', finalState: status, details: { taskId: id, error } });
     this.changed(id);
     this.notifyOrigin(t, this.view(t), true);
     for (const fn of this.waiters.get(id) ?? []) fn(this.view(t));
@@ -200,12 +245,17 @@ export class TaskService {
   sweep() {
     const now = Date.now();
     const runCut = new Date(now - this.cfg.tasks.timeoutMs).toISOString();
-    for (const r of this.db.prepare("SELECT id FROM tasks WHERE status IN ('dispatched', 'running') AND updated_at < ?").all(runCut)) {
+    for (const r of this.db.prepare("SELECT id FROM tasks WHERE status IN ('dispatched', 'running') AND target_type != 'assistant' AND updated_at < ?").all(runCut)) {
       this.complete(r.id, false, null, 'Tiempo de ejecución excedido', 'timeout');
     }
     const queueCut = new Date(now - this.cfg.comms.queuedTaskTtlMs).toISOString();
-    for (const r of this.db.prepare("SELECT id FROM tasks WHERE status = 'queued' AND created_at < ?").all(queueCut)) {
+    for (const r of this.db.prepare("SELECT id FROM tasks WHERE status = 'queued' AND target_type != 'assistant' AND created_at < ?").all(queueCut)) {
       this.complete(r.id, false, null, 'El destino no estuvo disponible a tiempo', 'expired');
+    }
+    // Tareas delegadas a asistentes: dependen de que alguien abra el asistente; plazo más amplio.
+    const delegCut = new Date(now - (this.cfg.tasks.delegatedTtlHours ?? 24) * 3600000).toISOString();
+    for (const r of this.db.prepare("SELECT id FROM tasks WHERE target_type = 'assistant' AND status IN ('queued', 'running') AND created_at < ?").all(delegCut)) {
+      this.complete(r.id, false, null, 'El asistente no completó la tarea delegada a tiempo', 'expired');
     }
   }
 

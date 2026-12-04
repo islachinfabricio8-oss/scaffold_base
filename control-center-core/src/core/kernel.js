@@ -57,7 +57,7 @@ export class Kernel {
     this.metrics = new Metrics();
     this.guard = new SecurityGuard({ config: c, audit: this.audit, bus: this.bus });
     this.auth = new AuthService({ db: this.db, audit: this.audit, bus: this.bus, guard: this.guard, config: c, secretBox: this.secretBox });
-    this.devices = new DeviceService({ db: this.db, audit: this.audit, bus: this.bus, guard: this.guard });
+    this.devices = new DeviceService({ db: this.db, audit: this.audit, bus: this.bus, guard: this.guard, config: c });
     this.modules = new ModuleManager({ config: c, db: this.db, audit: this.audit, bus: this.bus, logger: this.logger });
     this.tasks = new TaskService({ db: this.db, audit: this.audit, bus: this.bus, modules: this.modules, devices: this.devices, config: c, logger: this.logger });
     this.intents = new IntentTranslator({ modules: this.modules, devices: this.devices });

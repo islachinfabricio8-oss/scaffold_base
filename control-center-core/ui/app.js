@@ -82,6 +82,8 @@ const views = {
         card('Estado de servicios', table([['Servicio', (r) => r.name], ['Estado', (r) => pill(r.status)], ['Detalle', (r) => r.detail]], s.services)),
         card('Estado de seguridad', kv([
           ['Estado', pill(s.security.status)], ['Transporte cifrado', s.security.tls ? 'sí' : 'NO (solo desarrollo)'],
+          ['Dirección pública', s.security.publicUrl ?? 'no configurada (CCC_PUBLIC_URL)'], ['HTTPS obligatorio', s.security.httpsRequired ? 'sí' : 'no'],
+          ['Credenciales por renovar', s.security.credentialsToRenew?.map((d) => d.name).join(', ') || 'ninguna'],
           ['Sesiones activas', s.security.activeSessions], ['Cuentas bloqueadas', s.security.lockedAccounts.map((a) => a.username).join(', ') || 'ninguna'],
           ['IPs bloqueadas', s.security.blockedIps.map((b) => b.ip).join(', ') || 'ninguna'],
           ['Eventos 24 h', `${s.security.events24h.security ?? 0} seguridad · ${s.security.events24h.critical ?? 0} críticos`],
@@ -134,7 +136,11 @@ const views = {
           ['Visto por última vez', (r) => fmtTime(r.lastSeenAt)],
         ], shown)),
       h('div', { class: 'spacer' }),
-      card('Gestión de conectores (asistentes de IA)', table([
+      card('Gestión de conectores (asistentes de IA)',
+        h('p', { class: 'muted' }, s.security.publicUrl
+          ? `Claude en la tablet: añada un conector personalizado con la URL ${s.security.publicUrl}/mcp/<credencial del dispositivo>`
+          : 'Para conectar Claude en la tablet, publique el Hub con HTTPS y defina CCC_PUBLIC_URL (ver deploy/PUBLICACION.md).'),
+        table([
         ['Conector', (r) => h('span', {}, r.name, r.primary ? h('span', { class: 'pill s-primary' }, 'Emisor Principal') : null)], ['Proveedor', (r) => r.provider ?? '—'], ['Protocolo', (r) => r.protocol ?? '—'], ['Sesiones', (r) => r.sessions, 'num'], ['Propietario', (r) => r.owner],
         ['Autorización', (r) => pill(r.status)], ['Conexión', (r) => (r.online ? pill('online') : h('span', { class: 'muted' }, 'offline'))], ['Tiempo activo', (r) => fmtDur(r.uptimeSeconds)],
       ], connectors, 'No hay asistentes registrados')),

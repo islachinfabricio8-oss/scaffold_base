@@ -20,6 +20,7 @@ export const PERMISSIONS = {
   'security.manage': 'Gestionar seguridad (bloqueos, sesiones)',
   'backups.manage': 'Gestionar respaldos',
   'settings.read': 'Consultar configuración',
+  'delegated.execute': 'Recibir y completar tareas delegadas (asistentes como recurso asistido)',
   'agent.execute': 'Recibir y ejecutar tareas (agentes)',
   'agent.report': 'Reportar estado (agentes)',
 };
@@ -28,7 +29,7 @@ export const ROLES = {
   admin: { description: 'Administración completa', permissions: ['*'] },
   operator: {
     description: 'Operación diaria: tareas, intenciones y consulta',
-    permissions: ['status.read', 'devices.read', 'devices.enroll', 'modules.read', 'modules.invoke', 'tasks.submit', 'tasks.read', 'intents.submit', 'context.read', 'context.write', 'memory.read', 'memory.write'],
+    permissions: ['status.read', 'devices.read', 'devices.enroll', 'modules.read', 'modules.invoke', 'tasks.submit', 'tasks.read', 'intents.submit', 'context.read', 'context.write', 'memory.read', 'memory.write', 'delegated.execute'],
   },
   viewer: {
     description: 'Solo lectura',
@@ -39,7 +40,7 @@ export const ROLES = {
 // Lo que cada tipo de dispositivo puede llegar a hacer como máximo (se intersecta con el rol del propietario).
 export const DEVICE_KINDS = {
   client: ['status.read', 'devices.read', 'modules.read', 'modules.invoke', 'tasks.submit', 'tasks.read', 'intents.submit', 'context.read', 'context.write', 'memory.read', 'memory.write', 'audit.read'],
-  assistant: ['status.read', 'devices.read', 'modules.read', 'modules.invoke', 'tasks.submit', 'tasks.read', 'intents.submit', 'context.read', 'context.write', 'memory.read', 'memory.write'],
+  assistant: ['status.read', 'devices.read', 'modules.read', 'modules.invoke', 'tasks.submit', 'tasks.read', 'intents.submit', 'context.read', 'context.write', 'memory.read', 'memory.write', 'delegated.execute'],
   agent: ['agent.execute', 'agent.report'],
 };
 

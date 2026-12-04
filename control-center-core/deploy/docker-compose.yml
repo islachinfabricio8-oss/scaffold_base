@@ -1,12 +1,19 @@
-# Despliegue de referencia en un servidor/VM en la nube.
-# Caddy obtiene y renueva certificados TLS automáticamente (RS-004) y reenvía HTTPS/WSS al Hub.
+# MODO CLOUD (RT-028): despliegue de referencia en un servidor/VM en la nube (Azure, AWS, Google Cloud,
+# DigitalOcean, Oracle Cloud...). Caddy obtiene y renueva certificados TLS válidos automáticamente (RS-004/RS-019)
+# y reenvía HTTPS/WSS al Hub.
+#   CCC_DOMAIN=hub.dominio.com CCC_ADMIN_PASSWORD='...' docker compose up -d
+#
+# Alternativa sin abrir puertos (servidor detrás de NAT): Cloudflare Tunnel.
+#   CCC_TUNNEL_TOKEN=... CCC_PUBLIC_URL=https://hub.dominio.com docker compose --profile tunnel up -d hub tunnel
 services:
   hub:
     build: ..
     restart: unless-stopped          # RT-016: reinicio automático en segundos ante una caída
     environment:
       NODE_ENV: production
-      CCC_TRUST_PROXY: "true"        # TLS terminado en Caddy
+      CCC_TRUST_PROXY: "true"        # TLS terminado en Caddy o Cloudflare
+      CCC_REQUIRE_HTTPS: "true"      # RS-019: rechaza tráfico externo sin cifrar
+      CCC_PUBLIC_URL: ${CCC_PUBLIC_URL:-https://${CCC_DOMAIN:-localhost}}
       CCC_ADMIN_PASSWORD: ${CCC_ADMIN_PASSWORD:?defina CCC_ADMIN_PASSWORD}
     volumes:
       - ccc-data:/app/data
@@ -19,10 +26,17 @@ services:
     restart: unless-stopped
     ports: ["80:80", "443:443"]
     environment:
-      CCC_DOMAIN: ${CCC_DOMAIN:?defina CCC_DOMAIN}
+      CCC_DOMAIN: ${CCC_DOMAIN:-localhost}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
+    depends_on: [hub]
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run --token ${CCC_TUNNEL_TOKEN:?defina CCC_TUNNEL_TOKEN}
     depends_on: [hub]
 
 volumes:

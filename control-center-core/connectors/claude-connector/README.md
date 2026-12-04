@@ -31,8 +31,8 @@ propietario (mínimo privilegio). Un asistente nunca puede gestionar usuarios, m
 
 ## 2a. Claude en la tablet (Emisor Principal) — conector remoto
 
-1. Publique el Hub en Internet con HTTPS (ver `deploy/`: Docker + Caddy con certificado automático, o un túnel
-   HTTPS hacia el equipo donde corre el Hub).
+1. Publique el Hub en Internet con HTTPS: guía en [deploy/PUBLICACION.md](../../deploy/PUBLICACION.md) (modo cloud, o
+   modo local publicado con Cloudflare Tunnel desde la laptop).
 2. En la app o web de Claude: *Configuración → Conectores → Añadir conector personalizado*, con la URL:
 
    ```
@@ -93,6 +93,8 @@ claude mcp add control-center \
 | `iniciar_conversacion` | `memory.conversations.start` | Abre una conversación y la deja activa en esta sesión |
 | `continuar_conversacion` | `memory.conversations.get` | Retoma una conversación (aunque empezara en otro dispositivo) |
 | `registrar_mensaje` | `memory.conversations.append` | Añade un turno (usuario / asistente) a la conversación activa |
+| `delegar_tarea` | `tasks.submit` (destino `assistant`) | Solo el Emisor Principal: encarga trabajo a otro asistente (p. ej. Claude Desktop) |
+| `tareas_delegadas` / `tomar_tarea` / `completar_tarea` | `tasks.delegated` / `tasks.claim` / `tasks.report` | El asistente receptor recibe, toma y entrega tareas delegadas |
 | `ver_conversacion` | `memory.conversations.get` | Mensajes con el dispositivo desde el que se escribió cada uno |
 
 ### Emisor Principal (RT-027 / RS-018)

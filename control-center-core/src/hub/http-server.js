@@ -75,10 +75,24 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 
 export function clientIp(req, trustProxy) {
   if (trustProxy) {
+    if (req.headers['cf-connecting-ip']) return String(req.headers['cf-connecting-ip']).trim(); // Cloudflare Tunnel
     const fwd = req.headers['x-forwarded-for'];
     if (fwd) return String(fwd).split(',')[0].trim();
   }
   return req.socket.remoteAddress?.replace(/^::ffff:/, '') ?? 'desconocida';
+}
+
+const LOOPBACK = new Set(['127.0.0.1', '::1', 'localhost']);
+
+// RS-019: ¿la petición llegó cifrada? TLS propio, o un terminador TLS de confianza (Caddy, Cloudflare Tunnel)
+// que declara https. El acceso local directo (loopback, sin cabeceras de proxy) se admite para la consola local.
+export function transportAllowed(req, config) {
+  const required = config.hub.requireHttps ?? config.env === 'production';
+  if (!required || req.socket.encrypted) return true;
+  const proto = String(req.headers['x-forwarded-proto'] ?? '').split(',')[0].trim().toLowerCase();
+  if (config.hub.trustProxy && proto === 'https') return true;
+  const direct = !req.headers['x-forwarded-for'] && !req.headers['x-forwarded-proto'] && !req.headers['cf-connecting-ip'] && !req.headers.forwarded;
+  return direct && LOOPBACK.has(req.socket.remoteAddress?.replace(/^::ffff:/, ''));
 }
 
 export function createHttpServer(k) {
@@ -163,6 +177,11 @@ export function createHttpServer(k) {
     if (tlsEnabled || config.hub.trustProxy) res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
     let status = 200;
     try {
+      if (!transportAllowed(req, config)) {
+        status = 426;
+        k.audit.record({ event: 'security.insecure_transport', source: 'hub:http', action: req.method, ip, result: 'denied', severity: 'security', finalState: 'rechazado: se requiere HTTPS' });
+        return send(res, 426, { error: { code: 'HTTPS_REQUIRED', message: 'Se requiere HTTPS (RS-019)' } }, { Upgrade: 'TLS/1.2, HTTP/1.1' });
+      }
       if (k.guard.isBlocked(ip)) throw forbidden('Origen bloqueado temporalmente por actividad sospechosa');
       if (!k.guard.allow(`ip:${ip}`, config.security.suspicious.maxRequestsPerMinutePerIp, 'rate_limit', ip)) throw tooMany();
       const url = new URL(req.url, 'http://local');

@@ -2,7 +2,7 @@
 // los dispositivos nunca se comunican entre sí directamente.
 import { WebSocketServer } from 'ws';
 import { createMessage, parseMessage, DedupeWindow, RELIABLE_TYPES } from './protocol.js';
-import { clientIp } from './http-server.js';
+import { clientIp, transportAllowed } from './http-server.js';
 import { runOperation } from './operations.js';
 import { can } from '../security/rbac.js';
 import { CccError } from '../core/errors.js';
@@ -21,6 +21,7 @@ export class WsGateway {
       maxPayload: this.cfg.maxMessageBytes,
       verifyClient: (info, cb) => {
         const ip = clientIp(info.req, k.config.hub.trustProxy);
+        if (!transportAllowed(info.req, k.config)) return cb(false, 426, 'Se requiere WSS (RS-019)');
         if (k.guard.isBlocked(ip)) return cb(false, 403, 'Origen bloqueado');
         if (this.sockets.size >= this.cfg.maxConnections) return cb(false, 503, 'Capacidad máxima de conexiones');
         cb(true);
