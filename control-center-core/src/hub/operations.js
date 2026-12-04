@@ -1,0 +1,112 @@
+// Catálogo único de operaciones del Hub. REST (clientes/UI) y RPC por WebSocket (dispositivos/asistentes)
+// invocan exactamente las mismas operaciones, con la misma validación de permisos (Zero Trust).
+import { forbidden, badRequest } from '../core/errors.js';
+import { can, ROLES, PERMISSIONS } from '../security/rbac.js';
+import { INTENT_SCHEMA } from '../connectors/intent-translator.js';
+
+const userOnly = (principal) => { if (principal.type !== 'user') throw forbidden('Operación reservada a usuarios autenticados'); };
+const id = (p) => { if (typeof p.id !== 'string' || !p.id) throw badRequest('id requerido'); return p.id; };
+const waitMs = (v) => Math.min(Math.max(Number(v) || 0, 0), 60000);
+
+export function buildOperations(k) {
+  const ops = {
+    'auth.me': { permission: null, handler: (_p, pr) => ({ principal: { id: pr.id, type: pr.type, username: pr.username, role: pr.role, deviceId: pr.deviceId ?? null, permissions: pr.permissions }, user: pr.userId ? k.auth.publicUser(k.auth.getUser(pr.userId)) : null }) },
+
+    'status.get': { permission: 'status.read', handler: () => k.supervisor.status() },
+
+    'capabilities.list': {
+      permission: 'modules.read',
+      handler: () => ({
+        modules: k.modules.catalog(),
+        agents: k.devices.list().filter((d) => d.kind === 'agent' && d.status === 'approved').map((d) => ({ id: d.id, name: d.name, online: k.gateway.isConnected(d.id), capabilities: d.capabilities })),
+        intentSchema: INTENT_SCHEMA,
+        priorities: ['baja', 'normal', 'alta', 'critica'],
+      }),
+    },
+
+    'context.get': { permission: 'context.read', handler: (p, pr) => k.context.get(pr, p) },
+    'context.note': { permission: 'context.write', handler: (p, pr) => k.context.addNote(pr, p.text) },
+
+    'devices.list': { permission: 'devices.read', handler: () => k.devices.list().map((d) => ({ ...d, connection: k.gateway.connectionInfo(d.id) })) },
+    'devices.enroll': { permission: 'devices.enroll', handler: (p, pr) => { userOnly(pr); return k.devices.enroll({ name: p.name, kind: p.kind, metadata: p.metadata }, pr); } },
+    'devices.approve': { permission: 'devices.manage', handler: (p, pr) => k.devices.approve(id(p), pr.id) },
+    'devices.revoke': { permission: 'devices.manage', handler: (p, pr) => k.devices.revoke(id(p), pr.id, p.reason) },
+    'devices.rotate': { permission: 'devices.manage', handler: (p, pr) => k.devices.rotateCredential(id(p), pr.id) },
+    'devices.delete': { permission: 'devices.manage', handler: (p, pr) => { k.devices.remove(id(p), pr.id); return { deleted: true }; } },
+    'devices.disconnect': { permission: 'devices.manage', handler: (p, pr) => ({ disconnected: k.gateway.disconnect(id(p), `desconectado por ${pr.username}`, pr.id) }) },
+
+    'modules.list': { permission: 'modules.read', handler: () => k.modules.list() },
+    'modules.rescan': { permission: 'modules.manage', handler: () => k.modules.rescan() },
+    'modules.enable': { permission: 'modules.manage', handler: (p, pr) => k.modules.enable(id(p), pr.id) },
+    'modules.disable': { permission: 'modules.manage', handler: (p, pr) => k.modules.disable(id(p), pr.id, { cascade: !!p.cascade }) },
+    'modules.reload': { permission: 'modules.manage', handler: (p, pr) => k.modules.reload(id(p), pr.id) },
+    'modules.uninstall': { permission: 'modules.manage', handler: async (p, pr) => { await k.modules.uninstall(id(p), pr.id); return { uninstalled: true }; } },
+    'modules.config': { permission: 'modules.manage', handler: (p, pr) => k.modules.setConfig(id(p), p.config, pr.id) },
+
+    'tasks.submit': {
+      permission: 'tasks.submit',
+      handler: async (p, pr) => {
+        const t = k.tasks.submit({ target: p.target, action: p.action, params: p.params ?? {}, priority: p.priority ?? 'normal' }, pr);
+        return p.wait ? k.tasks.wait(t.id, waitMs(p.wait)) : t;
+      },
+    },
+    'tasks.get': { permission: 'tasks.read', handler: async (p, pr) => { const t = k.tasks.get(id(p), pr); return p.wait ? k.tasks.wait(t.id, waitMs(p.wait)) : t; } },
+    'tasks.list': { permission: 'tasks.read', handler: (p, pr) => k.tasks.list({ status: p.status, limit: p.limit, targetId: p.targetId }, pr) },
+    'tasks.cancel': { permission: 'tasks.submit', handler: (p, pr) => k.tasks.cancel(id(p), pr) },
+
+    'intents.submit': {
+      permission: 'intents.submit',
+      handler: async (p, pr) => {
+        const { intent, task } = k.intents.resolve(p.intent ?? p);
+        k.audit.record({ event: 'intent.resolved', source: pr.id, action: `${intent.accion} → ${task.target.type}:${task.target.id}.${task.action}`, actor: pr.username, ip: pr.ip, result: 'success', finalState: p.dryRun ? 'simulación' : 'tarea creada', details: { intent } });
+        if (p.dryRun) return { intent, task, dryRun: true };
+        const created = k.tasks.submit({ ...task, intent }, pr);
+        const final = p.wait ? await k.tasks.wait(created.id, waitMs(p.wait)) : created;
+        return { intent, task: final };
+      },
+    },
+
+    'audit.query': { permission: 'audit.read', handler: (p) => k.audit.query(p) },
+
+    'users.list': { permission: 'users.manage', handler: () => k.auth.listUsers() },
+    'users.create': { permission: 'users.manage', handler: (p, pr) => k.auth.createUser({ username: p.username, password: p.password, role: p.role }, pr.id) },
+    'users.update': { permission: 'users.manage', handler: (p, pr) => k.auth.updateUser(id(p), { role: p.role, disabled: p.disabled }, pr.id) },
+    'users.unlock': { permission: 'users.manage', handler: (p, pr) => { k.auth.unlockUser(id(p), pr.id); return { unlocked: true }; } },
+    'users.reset_password': { permission: 'users.manage', handler: async (p, pr) => { await k.auth.resetPassword(id(p), p.password, pr.id); return { reset: true }; } },
+    'users.mfa_disable': { permission: 'users.manage', handler: (p, pr) => { k.auth.mfaDisable(id(p), pr.id); return { disabled: true }; } },
+    'roles.list': { permission: 'users.manage', handler: () => ({ roles: ROLES, permissions: PERMISSIONS }) },
+
+    'sessions.list': { permission: 'security.manage', handler: () => k.auth.activeSessions() },
+    'sessions.revoke': { permission: 'security.manage', handler: (p, pr) => { k.auth.revokeSession(id(p), pr.id); return { revoked: true }; } },
+    'security.unblock_ip': {
+      permission: 'security.manage',
+      handler: (p, pr) => {
+        const ok = k.guard.unblock(String(p.ip ?? ''));
+        k.audit.record({ event: 'security.ip_unblocked', source: 'core:guard', action: 'unblock_ip', actor: pr.id, result: ok ? 'success' : 'noop', severity: 'security', finalState: ok ? 'desbloqueada' : 'no estaba bloqueada', details: { ip: p.ip } });
+        return { unblocked: ok };
+      },
+    },
+
+    'backups.list': { permission: 'backups.manage', handler: () => ({ last: k.backups.lastBackup, items: k.backups.list() }) },
+    'backups.create': { permission: 'backups.manage', handler: (_p, pr) => k.backups.create({ actor: pr.id, reason: 'manual' }) },
+
+    'settings.get': {
+      permission: 'settings.read',
+      handler: () => {
+        const c = structuredClone(k.config);
+        return { env: c.env, hub: { ...c.hub, tls: { enabled: !!(c.hub.tls.certFile && c.hub.tls.keyFile) } }, security: c.security, audit: c.audit, backup: c.backup, modules: c.modules, supervisor: c.supervisor, comms: c.comms, tasks: c.tasks };
+      },
+    },
+  };
+  return ops;
+}
+
+export async function runOperation(k, name, params, principal) {
+  const op = k.operations[name];
+  if (!op) throw badRequest(`Operación desconocida: ${name}`);
+  if (op.permission && !can(principal.permissions, op.permission)) {
+    k.audit.record({ event: 'security.access_denied', source: principal.id, action: name, actor: principal.username, ip: principal.ip, result: 'denied', severity: 'security', finalState: 'rechazado', details: { required: op.permission } });
+    throw forbidden(`Permiso requerido: ${op.permission}`);
+  }
+  return op.handler(params ?? {}, principal);
+}

@@ -1,0 +1,6 @@
+{$CCC_DOMAIN} {
+	encode gzip
+	reverse_proxy hub:8443 {
+		header_up X-Forwarded-For {remote_host}
+	}
+}

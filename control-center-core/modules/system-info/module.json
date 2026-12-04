@@ -1,0 +1,66 @@
+{
+  "id": "system-info",
+  "name": "Información del sistema",
+  "version": "1.0.0",
+  "description": "Módulo de referencia: informa del entorno de ejecución del Hub y lleva un contador persistente de consultas.",
+  "author": "Control Center Core",
+  "main": "index.js",
+  "aliases": [
+    "sistema",
+    "informacion_sistema"
+  ],
+  "permissions": [
+    "storage",
+    "events.publish"
+  ],
+  "actions": {
+    "info": {
+      "description": "Devuelve plataforma, versión de Node, CPU y memoria del Hub.",
+      "intents": [
+        "consultar",
+        "informar",
+        "estado",
+        "info"
+      ],
+      "params": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    "echo": {
+      "description": "Devuelve el mensaje recibido (prueba de extremo a extremo).",
+      "intents": [
+        "eco",
+        "probar"
+      ],
+      "contextParam": "message",
+      "params": {
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "properties": {
+          "message": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "config": {
+    "label": "hub-principal"
+  },
+  "resources": {
+    "memoryMb": 64,
+    "timeoutMs": 5000
+  },
+  "integrity": {
+    "algorithm": "sha256",
+    "files": {
+      "index.js": "4999c89d5d572099bb6c9b3865b39f41e72233c7e17f096760dedc9e293cfe6a"
+    }
+  }
+}

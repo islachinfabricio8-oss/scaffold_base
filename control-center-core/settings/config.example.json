@@ -1,0 +1,23 @@
+{
+  "env": "production",
+  "hub": {
+    "host": "0.0.0.0",
+    "port": 8443,
+    "tls": { "certFile": "/etc/ccc/tls/fullchain.pem", "keyFile": "/etc/ccc/tls/privkey.pem" },
+    "trustProxy": false,
+    "publicHealthcheck": false
+  },
+  "security": {
+    "sessionIdleMinutes": 30,
+    "sessionMaxHours": 12,
+    "lockoutThreshold": 5,
+    "lockoutMinutes": 15,
+    "passwordMinLength": 12,
+    "suspicious": { "windowSeconds": 300, "maxFailuresPerIp": 10, "ipBlockMinutes": 15, "maxRequestsPerMinutePerIp": 1200 }
+  },
+  "audit": { "retentionDays": 365 },
+  "backup": { "intervalHours": 24, "keep": 30 },
+  "modules": { "maxInstalled": 50, "maxActive": 25, "loadTimeoutMs": 5000, "memoryLimitMb": 128, "autoEnable": false, "watch": true, "requireSignature": true },
+  "supervisor": { "heartbeatIntervalMs": 3000, "failureThresholdMs": 9000, "memoryWarnMb": 1024, "memoryLimitMb": 2048 },
+  "comms": { "ackTimeoutMs": 3000, "maxRetries": 5, "maxConnections": 100 }
+}

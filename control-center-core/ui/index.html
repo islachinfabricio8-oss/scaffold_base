@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Control Center Core</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <section id="login" class="login hidden">
+    <form id="login-form" class="card login-card">
+      <h1>Control Center Core</h1>
+      <p class="muted">Acceso autenticado obligatorio</p>
+      <label>Usuario<input name="username" autocomplete="username" required></label>
+      <label>Contraseña<input name="password" type="password" autocomplete="current-password" required></label>
+      <label id="totp-field" class="hidden">Código MFA<input name="totp" inputmode="numeric" autocomplete="one-time-code" pattern="\d{6}"></label>
+      <button type="submit">Iniciar sesión</button>
+      <p id="login-error" class="error"></p>
+    </form>
+  </section>
+
+  <section id="app" class="hidden">
+    <header class="topbar">
+      <div class="brand">Control Center Core <span id="version" class="muted"></span></div>
+      <div id="overall" class="pill">—</div>
+      <nav id="tabs">
+        <button data-tab="overview" class="active">Estado general</button>
+        <button data-tab="connections">Conexiones</button>
+        <button data-tab="modules">Módulos</button>
+        <button data-tab="events">Eventos</button>
+        <button data-tab="tasks">Tareas</button>
+        <button data-tab="admin">Administración</button>
+      </nav>
+      <div class="user"><span id="whoami"></span> <button id="logout" class="ghost">Salir</button></div>
+    </header>
+    <main>
+      <div id="flash" class="flash hidden"></div>
+      <section data-view="overview"></section>
+      <section data-view="connections" class="hidden"></section>
+      <section data-view="modules" class="hidden"></section>
+      <section data-view="events" class="hidden"></section>
+      <section data-view="tasks" class="hidden"></section>
+      <section data-view="admin" class="hidden"></section>
+    </main>
+    <footer class="muted" id="footer">Actualización cada 1 s</footer>
+  </section>
+</body>
+</html>

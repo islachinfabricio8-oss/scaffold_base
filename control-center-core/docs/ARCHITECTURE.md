@@ -1,0 +1,84 @@
+# Arquitectura
+
+## Componentes
+
+| Componente | Dónde se ejecuta | Responsabilidad |
+|---|---|---|
+| **Control Center Hub** (`src/`) | Servidor/VM/contenedor en la nube | Usuarios, dispositivos, sesiones, permisos, autenticación, auditoría, módulos, supervisión, enrutamiento, coordinación, asistentes |
+| **Clientes emisores** (`client/`, `ui/`, cualquier app) | Cualquier dispositivo con Internet | Enviar órdenes, consultar, visualizar, administrar lo autorizado. Sin lógica crítica |
+| **Agentes receptores** (`agent/`) | Equipos remotos | Conexión persistente, recibir y ejecutar tareas autorizadas, reportar resultados y estado |
+| **Claude Connector** (`connectors/claude-connector/`) | Junto a Claude | Puente MCP ⇄ Hub; Claude traduce lenguaje natural a intenciones |
+
+Toda comunicación pasa por el Hub. Los dispositivos nunca se conectan entre sí: un agente detrás de un NAT
+o en otro país solo necesita conexión saliente HTTPS/WSS hacia el Hub.
+
+## Capas del núcleo
+
+```
+                ┌───────────────────────────── Interfaces ─────────────────────────────┐
+                │  REST /api/*  (http-server.js)     WebSocket /ws  (ws-gateway.js)     │
+                └───────────────┬──────────────────────────────┬────────────────────────┘
+                                ▼                              ▼
+                ┌──────────── Catálogo único de operaciones (operations.js) ────────────┐
+                │  permiso requerido por operación · misma lógica para REST y RPC       │
+                └───────┬──────────┬──────────┬───────────┬───────────┬────────────────┘
+                        ▼          ▼          ▼           ▼           ▼
+                   AuthService DeviceService TaskService ModuleManager IntentTranslator / ContextProvider
+                        │          │          │           │
+                        └──────────┴────┬─────┴───────────┘
+                                        ▼
+               EventBus (desacoplamiento) · AuditLog · SecurityGuard · Supervisor · Metrics
+                                        ▼
+                         SQLite (WAL) · Respaldos · Logs JSONL
+```
+
+- **Kernel** (`src/core/kernel.js`): ensambla los servicios, aplica la política de transporte, crea el
+  administrador inicial, recupera tareas tras una caída, inicia módulos, temporizadores y supervisor.
+- **Catálogo de operaciones** (`src/hub/operations.js`): cada operación declara el permiso que exige. REST
+  y RPC por WebSocket llaman a la misma función, así que no hay caminos alternativos sin control.
+- **Bus de eventos**: los componentes publican hechos (`modules.changed`, `device.revoked`,
+  `security.alert`, `task.updated`...) y otros reaccionan sin dependencias directas. Un suscriptor que
+  falla no afecta al emisor.
+
+## Flujo operativo
+
+```
+Cliente emisor ──rpc tasks.submit / POST /api/tasks──▶ Hub
+   Hub: autentica → verifica estado del dispositivo → permiso → valida destino/acción/parámetros → registra (queued) → audita
+   ├─ destino módulo: ModuleManager.invoke → worker aislado → resultado
+   └─ destino agente: task.dispatch (confiable, con ack y reintentos) ──▶ Agente
+                      Agente: lista blanca local + validación → ejecuta → task.result (confiable) ──▶ Hub
+   Hub: completa la tarea → audita → task.update al emisor (si está conectado) / disponible por consulta
+```
+
+Si el agente está desconectado, la tarea queda en cola (`queued`) y se entrega por prioridad cuando se
+reconecta (sincronización de estado). Las tareas sin entregar expiran tras `comms.queuedTaskTtlMs`.
+
+## Intenciones (Claude-first)
+
+```
+Usuario ──lenguaje natural──▶ Claude ──intents.submit {accion, destino, contexto, prioridad, parametros}──▶ Hub
+Hub (IntentTranslator):
+  destino → módulo activo (id, alias del manifiesto o nombre) o agente aprobado (id o nombre)
+  accion  → acción del módulo (nombre o sinónimos `intents` declarados) o capacidad del agente
+  contexto→ parámetro declarado en `contextParam`
+  → TaskService.submit (mismas validaciones que cualquier tarea) → resultado → Claude → usuario
+```
+
+El asistente recibe errores explicativos (acciones y destinos disponibles) para corregirse a sí mismo, y
+puede simular (`dryRun`) la resolución sin ejecutar.
+
+## Persistencia
+
+SQLite embebido (`node:sqlite`) en modo WAL: usuarios, sesiones, dispositivos, auditoría (con índices por
+fecha, evento, severidad, origen y actor), módulos, almacenamiento clave-valor por módulo, tareas, notas de
+contexto. Respaldos en caliente con `VACUUM INTO` cada 24 h y bajo demanda. Secretos sensibles (semillas
+MFA) cifrados con AES-256-GCM usando una clave maestra local (`data/keys/master.key`, permisos 0600).
+
+## Escalabilidad
+
+- **Vertical**: límites configurables (conexiones, módulos activos, memoria por módulo).
+- **Horizontal (evolución)**: el estado compartido está concentrado en la base de datos y el bus de
+  eventos. Sustituir SQLite por PostgreSQL y el `EventBus` en memoria por un broker permite ejecutar
+  varias instancias del Hub detrás de un balanceador con afinidad de WebSocket, sin tocar módulos,
+  agentes, clientes ni el protocolo.

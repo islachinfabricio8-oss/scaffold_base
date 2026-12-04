@@ -1,0 +1,100 @@
+{
+  "id": "documents",
+  "name": "Sistema documental",
+  "version": "1.0.0",
+  "description": "Indexa y busca documentos de texto en su propio directorio de datos (data/modules/documents).",
+  "author": "Control Center Core",
+  "main": "index.js",
+  "aliases": [
+    "sistema_documental",
+    "documentos",
+    "docs"
+  ],
+  "permissions": [
+    "files.own",
+    "audit.write"
+  ],
+  "actions": {
+    "buscar": {
+      "description": "Busca un texto en los documentos (.txt, .md) y devuelve coincidencias con fragmento.",
+      "intents": [
+        "buscar",
+        "search",
+        "encontrar",
+        "localizar"
+      ],
+      "contextParam": "query",
+      "params": {
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "listar": {
+      "description": "Lista los documentos disponibles.",
+      "intents": [
+        "listar",
+        "list",
+        "mostrar"
+      ],
+      "params": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    "guardar": {
+      "description": "Crea o reemplaza un documento de texto.",
+      "intents": [
+        "guardar",
+        "crear",
+        "save"
+      ],
+      "permission": "modules.invoke",
+      "params": {
+        "type": "object",
+        "required": [
+          "name",
+          "content"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9 _.-]{1,100}\\.(txt|md)$"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 200000
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "resources": {
+    "memoryMb": 128,
+    "timeoutMs": 15000
+  },
+  "integrity": {
+    "algorithm": "sha256",
+    "files": {
+      "index.js": "c0eb9925c2831dcbf341130cee52c6348b15e478836f0099192f7aa30d91cd3a",
+      "lib/search.js": "844321c32a462c7d7f788f594bfaa4edd9a60ee7ac97eb5ba256bcdf8b1aea34"
+    }
+  }
+}
