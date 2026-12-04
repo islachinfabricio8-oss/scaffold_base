@@ -26,14 +26,15 @@ módulos → Supervisor**. Ninguna funcionalidad de negocio vive en el núcleo.
 | `src/hub/` | Servidor HTTP(S), gateway WebSocket, protocolo, dispositivos, tareas, supervisor, catálogo de operaciones |
 | `src/modules/` | Descubrimiento, manifiestos, integridad/firma, host aislado (worker) y ciclo de vida de módulos |
 | `src/security/` | Contraseñas, sesiones, MFA (TOTP), RBAC, detección de actividad sospechosa, cifrado en reposo |
-| `src/audit/` | Registro y auditoría |
+| `src/audit/` | Registro y auditoría (incluye usuario y dispositivo en cada evento) |
+| `src/memory/` | Memoria operativa centralizada: conversaciones, datos recordados y notas (independiente de la IA) |
 | `src/data/` | SQLite embebido (WAL), migraciones, respaldos |
 | `src/connectors/` | Traductor de intenciones y proveedor de contexto para asistentes |
 | `src/sdk/` | SDK de conexión persistente (reconexión, acks, cola de salida) |
 | `connectors/claude-connector/` | **Claude Connector** (servidor MCP stdio) |
 | `agent/` | Agente receptor de referencia |
 | `client/` | Cliente emisor (CLI `ccc`) |
-| `ui/` | Interfaz web (estado, conexiones, módulos, eventos, tareas, administración) |
+| `ui/` | Interfaz web (estado, conexiones y conectores, módulos, eventos, tareas, memoria, administración) |
 | `modules/` | Módulos instalados (incluye `system-info` y `documents` de referencia) |
 | `settings/` | Configuración y claves públicas de editores de confianza |
 | `docs/` | [Arquitectura](docs/ARCHITECTURE.md) · [Protocolo](docs/PROTOCOL.md) · [Módulos](docs/MODULES.md) · [Seguridad](docs/SECURITY.md) · [Trazabilidad de requisitos](docs/REQUIREMENTS.md) |
@@ -65,8 +66,9 @@ CCC_HUB_URL=http://localhost:8443 CCC_DEVICE_CREDENTIAL=dev_xxx.SECRETO node age
 node client/ccc.js task agent dev_xxxxxxxx system.info --wait 5000
 ```
 
-La interfaz web (mismo puerto) muestra estado general, conexiones, módulos, eventos, tareas y
-administración, actualizándose cada segundo.
+La interfaz web (mismo puerto) muestra estado general (servicios, módulos, dispositivos, memoria), conexiones
+(conectados / desconectados / bloqueados y gestión de conectores de IA), módulos, eventos (con usuario y
+dispositivo), tareas, memoria y administración, actualizándose cada segundo.
 
 ## Claude-first
 
@@ -85,7 +87,12 @@ resultado → Hub → Claude → usuario
 ```
 
 La IA no reemplaza al núcleo: el Hub conserva la autoridad sobre ejecución, seguridad y auditoría, y el
-asistente opera con el mínimo privilegio (intersección de su tipo y del rol de su propietario). Ver
+asistente opera con el mínimo privilegio (intersección de su tipo y del rol de su propietario).
+
+**Memoria centralizada (RT-026 / RS-017):** cada instancia de Claude (tablet, laptop…) es una sesión de IA
+independiente; la continuidad vive en el Hub. Conversaciones, datos recordados, notas e historial de tareas
+pertenecen al usuario y los ve cualquiera de sus dispositivos, de modo que un trabajo empezado en Claude
+Tablet se continúa en Claude Laptop. El Hub no depende de ningún proveedor de IA. Ver
 [connectors/claude-connector/README.md](connectors/claude-connector/README.md).
 
 ## Módulos
@@ -124,11 +131,11 @@ Configuración completa: `settings/config.example.json` → copiar a `settings/c
 npm test
 ```
 
-41 pruebas automatizadas cubren seguridad (bloqueo, MFA, sesiones, RBAC, revocación, bloqueo de IP),
+44 pruebas automatizadas cubren seguridad (bloqueo, MFA, sesiones, RBAC, revocación, bloqueo de IP),
 módulos (integridad, aislamiento ante excepciones, cuelgues y agotamiento de memoria, gestión en caliente,
 dependencias, capacidad 50/25, tiempos de arranque), comunicaciones extremo a extremo (agente, cola sin
 conexión, reconexión, desconexión remota, 20 dispositivos concurrentes), Claude Connector (en proceso y
-como proceso MCP real), recuperación tras reinicio, consultas sobre 1 millón de registros de auditoría y
+como proceso MCP real), memoria compartida entre asistentes y su aislamiento por usuario, recuperación tras reinicio, consultas sobre 1 millón de registros de auditoría y
 HTTPS/WSS con certificado propio. Detalle requisito por requisito: [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md).
 
 ## Estado y límites conocidos de esta primera versión

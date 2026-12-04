@@ -74,7 +74,8 @@ aprobación (4402) se sigue reintentando, de forma que el dispositivo entra en c
 
 Los mismos nombres que el catálogo de operaciones (`src/hub/operations.js`): `status.get`,
 `capabilities.list`, `context.get`, `context.note`, `devices.list`, `modules.list`, `tasks.submit`,
-`tasks.get`, `tasks.list`, `tasks.cancel`, `intents.submit`, `audit.query`, y los administrativos
+`tasks.get`, `tasks.list`, `tasks.cancel`, `intents.submit`, `audit.query`, `memory.get`,
+`memory.conversations.(list|start|get|append|close)`, `memory.facts.(list|set|delete)`, `connectors.list`, y los administrativos
 (`devices.*`, `modules.*`, `users.*`, `sessions.*`, `backups.*`) que los tipos de dispositivo actuales no
 pueden invocar por diseño.
 
@@ -89,7 +90,10 @@ GET  /api/auth/me     GET /api/status     GET /api/capabilities     GET /api/con
 GET|POST /api/devices      POST /api/devices/:id/(approve|revoke|rotate|disconnect)   DELETE /api/devices/:id
 GET  /api/modules   POST /api/modules/rescan   POST /api/modules/:id/(enable|disable|reload)   PUT /api/modules/:id/config   DELETE /api/modules/:id
 GET|POST /api/tasks   GET /api/tasks/:id?wait=ms   POST /api/tasks/:id/cancel   POST /api/intents
-GET  /api/audit?from&to&event&eventPrefix&severity&source&actor&result&before&limit
+GET  /api/audit?from&to&event&eventPrefix&severity&source&actor&user&device&result&before&limit
+GET  /api/memory?conversations&notes   GET|POST /api/memory/conversations   GET /api/memory/conversations/:id?limit&before
+POST /api/memory/conversations/:id/(messages|close)   GET /api/memory/facts   PUT|DELETE /api/memory/facts/:key
+GET  /api/connectors
 GET|POST /api/users   PATCH /api/users/:id   POST /api/users/:id/(unlock|reset-password|mfa/disable)   GET /api/roles
 GET  /api/sessions   DELETE /api/sessions/:id   POST /api/security/unblock-ip
 GET|POST /api/backups   GET /api/settings

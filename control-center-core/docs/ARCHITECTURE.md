@@ -23,7 +23,7 @@ o en otro país solo necesita conexión saliente HTTPS/WSS hacia el Hub.
                 │  permiso requerido por operación · misma lógica para REST y RPC       │
                 └───────┬──────────┬──────────┬───────────┬───────────┬────────────────┘
                         ▼          ▼          ▼           ▼           ▼
-                   AuthService DeviceService TaskService ModuleManager IntentTranslator / ContextProvider
+                   AuthService DeviceService TaskService ModuleManager MemoryService · IntentTranslator / ContextProvider
                         │          │          │           │
                         └──────────┴────┬─────┴───────────┘
                                         ▼
@@ -68,11 +68,24 @@ Hub (IntentTranslator):
 El asistente recibe errores explicativos (acciones y destinos disponibles) para corregirse a sí mismo, y
 puede simular (`dryRun`) la resolución sin ejecutar.
 
+## Memoria operativa y conectores de IA (RT-026 / RS-017)
+
+`MemoryService` (`src/memory/`) guarda en el Hub, por **usuario** (no por dispositivo ni por IA):
+conversaciones con sus mensajes (rol, dispositivo de origen, tarea asociada), datos recordados (clave →
+valor JSON) y notas de contexto. Las sesiones de IA son independientes entre sí; todas las del mismo
+usuario sincronizan identidad, contexto, memoria e historial de tareas a través del Hub. Otro usuario no
+puede verla (404), un dispositivo solo accede con `memory.read` / `memory.write` (tipo ∩ rol del
+propietario) y cada escritura queda auditada con usuario y dispositivo.
+
+Los asistentes se conectan como dispositivos `assistant` mediante **conectores** independientes del
+núcleo. El conector informa de su proveedor y protocolo (`connectors.list`); cambiar o añadir un proveedor
+de IA no requiere tocar el núcleo, los módulos ni la memoria.
+
 ## Persistencia
 
 SQLite embebido (`node:sqlite`) en modo WAL: usuarios, sesiones, dispositivos, auditoría (con índices por
-fecha, evento, severidad, origen y actor), módulos, almacenamiento clave-valor por módulo, tareas, notas de
-contexto. Respaldos en caliente con `VACUUM INTO` cada 24 h y bajo demanda. Secretos sensibles (semillas
+fecha, evento, severidad, origen, actor, usuario y dispositivo), módulos, almacenamiento clave-valor por
+módulo, tareas y memoria operativa (conversaciones, mensajes, datos recordados y notas). Respaldos en caliente con `VACUUM INTO` cada 24 h y bajo demanda. Secretos sensibles (semillas
 MFA) cifrados con AES-256-GCM usando una clave maestra local (`data/keys/master.key`, permisos 0600).
 
 ## Escalabilidad

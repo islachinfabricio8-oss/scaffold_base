@@ -16,6 +16,7 @@ import { ModuleManager } from '../modules/module-manager.js';
 import { TaskService } from '../hub/task-service.js';
 import { IntentTranslator } from '../connectors/intent-translator.js';
 import { ContextProvider } from '../connectors/context-provider.js';
+import { MemoryService } from '../memory/memory-service.js';
 import { Metrics } from '../hub/metrics.js';
 import { Supervisor } from '../hub/supervisor.js';
 import { buildOperations } from '../hub/operations.js';
@@ -58,6 +59,7 @@ export class Kernel {
     this.modules = new ModuleManager({ config: c, db: this.db, audit: this.audit, bus: this.bus, logger: this.logger });
     this.tasks = new TaskService({ db: this.db, audit: this.audit, bus: this.bus, modules: this.modules, devices: this.devices, config: c, logger: this.logger });
     this.intents = new IntentTranslator({ modules: this.modules, devices: this.devices });
+    this.memory = new MemoryService({ db: this.db, audit: this.audit, bus: this.bus });
     this.backups = new BackupService({ db: this.db, dir: path.join(c.paths.data, 'backups'), keep: c.backup.keep, audit: this.audit, logger: this.logger });
     this.supervisor = new Supervisor(this);
     this.operations = buildOperations(this);
@@ -74,7 +76,7 @@ export class Kernel {
     this.server = createHttpServer(this);
     this.gateway = new WsGateway(this, this.server);
     this.tasks.gateway = this.gateway;
-    this.context = new ContextProvider({ db: this.db, supervisor: this.supervisor, modules: this.modules, tasks: this.tasks, audit: this.audit, devices: this.devices, gateway: this.gateway });
+    this.context = new ContextProvider({ db: this.db, memory: this.memory, supervisor: this.supervisor, modules: this.modules, tasks: this.tasks, audit: this.audit, devices: this.devices, gateway: this.gateway });
 
     await new Promise((resolve, reject) => {
       this.server.once('error', reject);

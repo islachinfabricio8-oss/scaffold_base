@@ -40,7 +40,7 @@ export class Supervisor {
   modulesSummary() {
     const list = this.k.modules.list();
     const count = (s) => list.filter((m) => m.status === s).length;
-    return { installed: list.filter((m) => !['invalid', 'missing'].includes(m.status)).length, active: count('active'), inactive: count('inactive'), failed: count('failed'), invalid: count('invalid'), maxActive: this.k.config.modules.maxActive, maxInstalled: this.k.config.modules.maxInstalled };
+    return { installed: list.filter((m) => !['invalid', 'missing'].includes(m.status)).length, active: count('active'), inactive: count('inactive'), failed: count('failed'), invalid: count('invalid'), maxActive: this.k.config.modules.maxActive, maxInstalled: this.k.config.modules.maxInstalled, list: list.map((m) => ({ id: m.id, name: m.name, status: m.status, invocations: m.invocations })) };
   }
 
   securitySummary() {
@@ -52,6 +52,20 @@ export class Supervisor {
     return {
       status, tls: this.k.server?.tlsEnabled || this.k.config.hub.trustProxy, lockedAccounts: locked, blockedIps: blocked,
       pendingDevices: this.k.devices.pendingCount(), activeSessions: this.k.auth.activeSessions().length, events24h: alerts,
+    };
+  }
+
+  devicesSummary() {
+    const all = this.k.devices.list();
+    const online = new Set(this.k.gateway.list().map((d) => d.deviceId));
+    const approved = all.filter((d) => d.status === 'approved');
+    return {
+      registered: all.length,
+      connected: approved.filter((d) => online.has(d.id)).length,
+      disconnected: approved.filter((d) => !online.has(d.id)).length,
+      blocked: all.filter((d) => d.status === 'revoked').length,
+      pending: all.filter((d) => d.status === 'pending').length,
+      byKind: Object.fromEntries(['agent', 'client', 'assistant'].map((k) => [k, approved.filter((d) => d.kind === k).length])),
     };
   }
 
@@ -90,6 +104,8 @@ export class Supervisor {
         deliveryRate: metrics.deliveryRate, messagesIn: metrics.msgIn, messagesOut: metrics.msgOut,
       },
       modules: mods,
+      devices: this.devicesSummary(),
+      memory: k.memory.stats(),
       tasks: k.tasks.counts(),
       metrics,
       resources: {
@@ -101,6 +117,6 @@ export class Supervisor {
 
   summary() {
     const s = this.status();
-    return { overall: s.overall, services: s.services.map(({ name, status }) => ({ name, status })), modules: s.modules, connectedDevices: s.communications.connected, securityStatus: s.security.status, tasks24h: s.tasks };
+    return { overall: s.overall, services: s.services.map(({ name, status }) => ({ name, status })), modules: s.modules, devices: s.devices, connectedDevices: s.communications.connected, securityStatus: s.security.status, tasks24h: s.tasks };
   }
 }

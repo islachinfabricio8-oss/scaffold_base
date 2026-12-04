@@ -25,7 +25,28 @@ export function buildOperations(k) {
     },
 
     'context.get': { permission: 'context.read', handler: (p, pr) => k.context.get(pr, p) },
-    'context.note': { permission: 'context.write', handler: (p, pr) => k.context.addNote(pr, p.text) },
+    'context.note': { permission: 'context.write', handler: (p, pr) => k.memory.addNote(pr, p.text) },
+
+    // RT-026 / RS-017: memoria operativa centralizada, compartida entre todos los dispositivos del mismo usuario.
+    'memory.get': { permission: 'memory.read', handler: (p, pr) => k.memory.snapshot(pr, p) },
+    'memory.conversations.list': { permission: 'memory.read', handler: (p, pr) => k.memory.listConversations(pr, p) },
+    'memory.conversations.start': { permission: 'memory.write', handler: (p, pr) => k.memory.startConversation(pr, p) },
+    'memory.conversations.get': { permission: 'memory.read', handler: (p, pr) => k.memory.getConversation(pr, id(p), p) },
+    'memory.conversations.append': { permission: 'memory.write', handler: (p, pr) => k.memory.appendMessage(pr, { conversationId: p.conversationId ?? p.id, role: p.role, content: p.content, taskId: p.taskId }) },
+    'memory.conversations.close': { permission: 'memory.write', handler: (p, pr) => k.memory.closeConversation(pr, id(p)) },
+    'memory.facts.list': { permission: 'memory.read', handler: (_p, pr) => k.memory.facts(pr) },
+    'memory.facts.set': { permission: 'memory.write', handler: (p, pr) => k.memory.remember(pr, p.key, p.value) },
+    'memory.facts.delete': { permission: 'memory.write', handler: (p, pr) => k.memory.forget(pr, p.key) },
+
+    // Gestión de conectores: asistentes (de cualquier proveedor) registrados como dispositivos "assistant".
+    'connectors.list': {
+      permission: 'devices.read',
+      handler: () => k.devices.list().filter((d) => d.kind === 'assistant').map((d) => {
+        const c = k.gateway.connectionInfo(d.id);
+        const reported = k.gateway.reportedState(d.id);
+        return { id: d.id, name: d.name, status: d.status, owner: d.owner, online: c.online, uptimeSeconds: c.uptimeSeconds ?? null, connector: reported?.metrics?.connector ?? d.metadata?.connector ?? null, provider: reported?.metrics?.provider ?? d.metadata?.provider ?? null, protocol: reported?.metrics?.protocol ?? null, lastSeenAt: d.lastSeenAt };
+      }),
+    },
 
     'devices.list': { permission: 'devices.read', handler: () => k.devices.list().map((d) => ({ ...d, connection: k.gateway.connectionInfo(d.id) })) },
     'devices.enroll': { permission: 'devices.enroll', handler: (p, pr) => { userOnly(pr); return k.devices.enroll({ name: p.name, kind: p.kind, metadata: p.metadata }, pr); } },
@@ -58,7 +79,7 @@ export function buildOperations(k) {
       permission: 'intents.submit',
       handler: async (p, pr) => {
         const { intent, task } = k.intents.resolve(p.intent ?? p);
-        k.audit.record({ event: 'intent.resolved', source: pr.id, action: `${intent.accion} → ${task.target.type}:${task.target.id}.${task.action}`, actor: pr.username, ip: pr.ip, result: 'success', finalState: p.dryRun ? 'simulación' : 'tarea creada', details: { intent } });
+        k.audit.record({ event: 'intent.resolved', source: pr.id, action: `${intent.accion} → ${task.target.type}:${task.target.id}.${task.action}`, principal: pr, result: 'success', finalState: p.dryRun ? 'simulación' : 'tarea creada', details: { intent } });
         if (p.dryRun) return { intent, task, dryRun: true };
         const created = k.tasks.submit({ ...task, intent }, pr);
         const final = p.wait ? await k.tasks.wait(created.id, waitMs(p.wait)) : created;
@@ -105,7 +126,7 @@ export async function runOperation(k, name, params, principal) {
   const op = k.operations[name];
   if (!op) throw badRequest(`Operación desconocida: ${name}`);
   if (op.permission && !can(principal.permissions, op.permission)) {
-    k.audit.record({ event: 'security.access_denied', source: principal.id, action: name, actor: principal.username, ip: principal.ip, result: 'denied', severity: 'security', finalState: 'rechazado', details: { required: op.permission } });
+    k.audit.record({ event: 'security.access_denied', source: principal.id, action: name, principal, result: 'denied', severity: 'security', finalState: 'rechazado', details: { required: op.permission } });
     throw forbidden(`Permiso requerido: ${op.permission}`);
   }
   return op.handler(params ?? {}, principal);

@@ -18,7 +18,7 @@ p95 < 500 ms con 20 dispositivos concurrentes (≈ 70 ms observados en la UI); c
 | RT-006 | Reconexión: 1.er intento < 5 s, luego cada 10 s | `HubConnection` (`firstRetryMs` 2 s, `retryMs` 10 s) | ✔ reconexión tras corte < 5 s |
 | RT-007 | Carga de módulos media < 2 s, máx. 5 s | `loadMs` por módulo; `loadTimeoutMs` 5 s aborta la carga | ✔ |
 | RT-008 | 50 instalados / 25 activos | `maxInstalled`, `maxActive` | ✔ (51.º módulo rechazado, 25 activos) |
-| RT-009 | 100 % de eventos auditables | `AuditLog.record` en autenticación, sesiones, conexiones, módulos, tareas, errores, seguridad, respaldos, sistema | ✔ campos obligatorios y eventos clave |
+| RT-009 | 100 % de eventos auditables | `AuditLog.record` en autenticación, sesiones, conexiones, módulos, tareas, memoria, errores, seguridad, respaldos, sistema; cada registro incluye usuario y dispositivo | ✔ campos obligatorios, eventos clave y filtros por usuario/dispositivo |
 | RT-010 | Retención ≥ 365 días | `audit.retentionDays` (la configuración rechaza < 365), purga y rotación de logs diarios | ◐ validación ✔ en `unit.test.js` |
 | RT-011 | 100 % autenticado, 0 anónimos | Toda ruta `/api/*` exige sesión o credencial; `/healthz` desactivado por defecto | ✔ `security.test.js` |
 | RT-012 | Cierre tras 30 min de inactividad | `sessionIdleMinutes: 30`, verificación en cada uso + barrido periódico | ✔ (con umbral reducido en la prueba) |
@@ -35,6 +35,7 @@ p95 < 500 ms con 20 dispositivos concurrentes (≈ 70 ms observados en la UI); c
 | RT-023 | Fallo aislado | Worker por módulo con límite de memoria; reinicio con espera creciente | ✔ excepción, cuelgue y agotamiento de memoria |
 | RT-024 | Activar/desactivar/actualizar sin reinicio | `enable`, `disable`, `reload` | ✔ |
 | RT-025 | Fallos detectados < 10 s | Latidos de dispositivos (umbral 9 s) y ping a módulos (umbral 9 s) | ✔ módulo colgado y dispositivo silencioso |
+| RT-026 | Memoria operativa centralizada, independiente de la IA | `MemoryService`: conversaciones, mensajes, datos recordados y notas por usuario en la BD del Hub; API REST/RPC, herramientas del conector y pestaña *Memoria* | ✔ `memory.test.js` |
 
 ## Requisitos de seguridad
 
@@ -56,3 +57,4 @@ p95 < 500 ms con 20 dispositivos concurrentes (≈ 70 ms observados en la UI); c
 | RS-014 | Módulos aislados de credenciales y datos sensibles | Sin BD, sesiones, credenciales ni entorno; solo contexto mediado por permisos | ✔ entorno vacío (ver límites en README) |
 | RS-015 | Recuperación ante incidentes ≤ 30 min | Procedimientos en [SECURITY.md](SECURITY.md), respaldos, revocación | ◐ |
 | RS-016 | Zero Trust | Verificación de identidad, estado y permiso en cada solicitud y cada mensaje | ✔ |
+| RS-017 | Independencia de sesiones de IA | Cada asistente es un dispositivo propio con su credencial; el Hub sincroniza identidad, contexto, memoria e historial de tareas entre los del mismo usuario; aislamiento entre usuarios y `memory.write` sujeto al rol | ✔ `memory.test.js` (Tablet → Laptop, usuario ajeno, rol de solo lectura) |

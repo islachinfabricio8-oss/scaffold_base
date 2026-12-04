@@ -32,7 +32,7 @@ export class DeviceService {
     const secret = randomToken(32);
     this.db.prepare('INSERT INTO devices (id, name, kind, owner_user_id, status, secret_hash, metadata, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
       .run(id, name.trim(), kind, principal.userId, 'pending', sha256(secret), toJson(metadata), nowIso());
-    this.audit.record({ event: 'device.enroll_requested', source: 'core:devices', action: 'enroll', actor: principal.id, ip: principal.ip, result: 'success', severity: 'security', finalState: 'pendiente de aprobación', details: { deviceId: id, name, kind } });
+    this.audit.record({ event: 'device.enroll_requested', source: 'core:devices', action: 'enroll', actor: principal.id, ip: principal.ip, device: id, result: 'success', severity: 'security', finalState: 'pendiente de aprobación', details: { deviceId: id, name, kind } });
     this.bus.publish('device.updated', { deviceId: id });
     return { device: this.publicDevice(this.get(id)), credential: `${id}.${secret}` };
   }
@@ -42,7 +42,7 @@ export class DeviceService {
     if (!d) throw notFound('Dispositivo no encontrado');
     if (d.status !== 'pending') throw conflict(`El dispositivo está en estado ${d.status}`);
     this.db.prepare("UPDATE devices SET status = 'approved', approved_at = ?, approved_by = ? WHERE id = ?").run(nowIso(), actor, id);
-    this.audit.record({ event: 'device.approved', source: 'core:devices', action: 'approve', actor, result: 'success', severity: 'security', finalState: 'aprobado', details: { deviceId: id } });
+    this.audit.record({ event: 'device.approved', source: 'core:devices', device: id, action: 'approve', actor, result: 'success', severity: 'security', finalState: 'aprobado', details: { deviceId: id } });
     this.bus.publish('device.updated', { deviceId: id });
     return this.publicDevice(this.get(id));
   }
@@ -52,7 +52,7 @@ export class DeviceService {
     const d = this.get(id);
     if (!d) throw notFound('Dispositivo no encontrado');
     this.db.prepare("UPDATE devices SET status = 'revoked', revoked_at = ?, revoke_reason = ? WHERE id = ?").run(nowIso(), reason, id);
-    this.audit.record({ event: 'device.revoked', source: 'core:devices', action: 'revoke', actor, result: 'success', severity: 'security', finalState: 'revocado', details: { deviceId: id, reason } });
+    this.audit.record({ event: 'device.revoked', source: 'core:devices', device: id, action: 'revoke', actor, result: 'success', severity: 'security', finalState: 'revocado', details: { deviceId: id, reason } });
     this.bus.publish('device.revoked', { deviceId: id, reason });
     return this.publicDevice(this.get(id));
   }
@@ -63,7 +63,7 @@ export class DeviceService {
     if (d.status === 'revoked') throw conflict('No se puede rotar la credencial de un dispositivo revocado');
     const secret = randomToken(32);
     this.db.prepare('UPDATE devices SET secret_hash = ? WHERE id = ?').run(sha256(secret), id);
-    this.audit.record({ event: 'device.credential_rotated', source: 'core:devices', action: 'rotate_credential', actor, result: 'success', severity: 'security', finalState: 'credencial anterior invalidada', details: { deviceId: id } });
+    this.audit.record({ event: 'device.credential_rotated', source: 'core:devices', device: id, action: 'rotate_credential', actor, result: 'success', severity: 'security', finalState: 'credencial anterior invalidada', details: { deviceId: id } });
     this.bus.publish('device.revoked', { deviceId: id, reason: 'credencial rotada' });
     return { credential: `${id}.${secret}` };
   }
@@ -73,7 +73,7 @@ export class DeviceService {
     if (!d) throw notFound('Dispositivo no encontrado');
     if (d.status !== 'revoked' && d.status !== 'pending') throw conflict('Revoque el dispositivo antes de eliminarlo');
     this.db.prepare('DELETE FROM devices WHERE id = ?').run(id);
-    this.audit.record({ event: 'device.deleted', source: 'core:devices', action: 'delete', actor, result: 'success', severity: 'security', finalState: 'eliminado', details: { deviceId: id } });
+    this.audit.record({ event: 'device.deleted', source: 'core:devices', device: id, action: 'delete', actor, result: 'success', severity: 'security', finalState: 'eliminado', details: { deviceId: id } });
     this.bus.publish('device.updated', { deviceId: id });
   }
 
