@@ -1,0 +1,24 @@
+flowchart LR
+  JPR([👤 Jefe de producción])
+  OPE([👤 Operario de planta])
+  COM([👤 Comprador])
+  ALM([👤 Almacenero])
+  subgraph S2["Control Center ERP — Operaciones"]
+    direction TB
+    UC8((Ejecutar MRP))
+    UC9((Liberar orden de producción))
+    UC10((Reportar consumo y avance))
+    UC11((Emitir orden de compra))
+    UC12((Recepcionar mercadería))
+    UC13((Despachar con guía electrónica))
+    UC14((Controlar stock y kardex))
+  end
+  AGP([🖥 Agente de planta])
+  SUNAT([🏛 SUNAT / OSE])
+  JPR --- UC8 & UC9
+  OPE --- UC10
+  COM --- UC11
+  ALM --- UC12 & UC13 & UC14
+  UC8 -. «extend» genera sugerencias .-> UC11
+  UC10 -.-> AGP
+  UC13 -.-> SUNAT

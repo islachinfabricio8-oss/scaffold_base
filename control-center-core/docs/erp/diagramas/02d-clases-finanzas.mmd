@@ -1,0 +1,98 @@
+classDiagram
+  direction LR
+  class ComprobanteElectronico {
+    +tipoSunat
+    +serie
+    +correlativo
+    +moneda
+    +total
+    +estadoSunat
+    +xmlFirmado
+    +cdr
+    +emitir()
+    +anular()
+  }
+  class GuiaRemisionElectronica {
+    +serie
+    +correlativo
+    +motivoTraslado
+    +estadoSunat
+  }
+  class Cobro {
+    +fecha
+    +monto
+    +medioPago
+  }
+  class Pago {
+    +fecha
+    +monto
+    +detraccion
+    +retencion
+  }
+  class FacturaProveedor {
+    +serie
+    +numero
+    +total
+  }
+  class CuentaContable {
+    +codigoPCGE
+    +nombre
+    +nivel
+  }
+  class AsientoContable {
+    +fecha
+    +glosa
+    +origen
+    +estado
+  }
+  class LineaAsiento {
+    +debe
+    +haber
+  }
+  class PeriodoContable {
+    +anio
+    +mes
+    +estado
+  }
+  class CuentaBancaria {
+    +banco
+    +moneda
+    +numero
+  }
+  class MovimientoBancario {
+    +fecha
+    +importe
+    +conciliado
+  }
+  class Planilla {
+    +periodo
+    +estado
+  }
+  class BoletaPago {
+    +remuneracion
+    +aportes
+    +descuentos
+    +neto
+  }
+  class Empleado
+  class PedidoVenta
+  class OrdenCompra
+
+  PedidoVenta "1" -- "0..*" ComprobanteElectronico
+  PedidoVenta "1" -- "0..*" GuiaRemisionElectronica
+  ComprobanteElectronico "1" -- "0..*" Cobro
+  OrdenCompra "1" -- "0..*" FacturaProveedor
+  FacturaProveedor "1" -- "0..*" Pago
+  AsientoContable "1" *-- "2..*" LineaAsiento
+  LineaAsiento "*" --> "1" CuentaContable
+  AsientoContable "*" --> "1" PeriodoContable
+  ComprobanteElectronico "1" --> "1" AsientoContable : genera
+  FacturaProveedor "1" --> "1" AsientoContable : genera
+  Cobro "1" --> "1" AsientoContable : genera
+  Pago "1" --> "1" AsientoContable : genera
+  CuentaBancaria "1" *-- "0..*" MovimientoBancario
+  MovimientoBancario "0..1" -- "0..1" Cobro : concilia
+  MovimientoBancario "0..1" -- "0..1" Pago : concilia
+  Planilla "1" *-- "1..*" BoletaPago
+  BoletaPago "*" --> "1" Empleado
+  Planilla "1" --> "1" AsientoContable : genera

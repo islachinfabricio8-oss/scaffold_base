@@ -1,0 +1,20 @@
+flowchart LR
+  GER([👤 Gerente / Propietario])
+  USR([👤 Cualquier usuario del ERP])
+  ADM([👤 Administrador])
+  subgraph S4["Control Center ERP — Plataforma"]
+    direction TB
+    UC21((Consultar en lenguaje natural))
+    UC25((Pedir a la IA un borrador de operación))
+    UC22((Aprobar, modificar o rechazar propuesta de la IA))
+    UC24((Ver tablero de indicadores))
+    UC23((Administrar usuarios, roles y módulos))
+    UC26((Revisar auditoría))
+  end
+  IA([🤖 Asistente IA - Claude])
+  USR --- UC21 & UC25 & UC22
+  GER --- UC24 & UC22 & UC26
+  ADM --- UC23 & UC26
+  UC21 -.-> IA
+  UC25 -.-> IA
+  UC25 -. «include» .-> UC22

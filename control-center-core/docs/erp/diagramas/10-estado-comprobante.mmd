@@ -1,0 +1,13 @@
+stateDiagram-v2
+  [*] --> Borrador
+  Borrador --> Firmado: generar XML y firmar
+  Firmado --> Enviado
+  Enviado --> Aceptado: CDR aceptado
+  Enviado --> Observado: CDR con observaciones
+  Enviado --> Rechazado: código de error
+  Enviado --> PendienteReenvio: sin respuesta
+  PendienteReenvio --> Enviado: reintento
+  Aceptado --> DadoDeBaja: comunicación de baja / NC
+  Observado --> DadoDeBaja
+  Rechazado --> [*]
+  Aceptado --> [*]

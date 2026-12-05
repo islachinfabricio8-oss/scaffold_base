@@ -1,0 +1,19 @@
+sequenceDiagram
+  autonumber
+  actor S as Solicitante (planta o cliente)
+  actor I as Ingeniero
+  actor A as Aprobador (jefe de ingeniería)
+  participant ING as Módulo Ingeniería
+  participant PRO as Módulo Producción
+  participant INV as Inventario / Compras
+
+  S->>ING: Registrar solicitud de cambio (ECR) con motivo
+  I->>ING: Analizar impacto
+  ING->>PRO: Órdenes abiertas que usan la BOM afectada
+  ING->>INV: Stock y compras pendientes del componente afectado
+  ING-->>I: Informe de impacto (costo, retrasos, material obsoleto)
+  I->>ING: Proponer nueva revisión de BOM y planos
+  A->>ING: Aprobar ECO con fecha efectiva
+  ING->>ING: Liberar revisión R2, marcar R1 obsoleta
+  ING->>PRO: Actualizar órdenes no iniciadas y señalar las que están en curso
+  ING->>INV: Ajustar requerimientos de compra

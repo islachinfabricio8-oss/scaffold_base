@@ -1,0 +1,69 @@
+classDiagram
+  direction LR
+  class Empresa {
+    +id
+    +ruc
+    +razonSocial
+    +regimenTributario
+    +monedaBase
+    +certificadoDigital
+  }
+  class Sucursal {
+    +codigoEstablecimientoSunat
+    +direccion
+  }
+  class Almacen {
+    +codigo
+    +nombre
+  }
+  class Usuario {
+    +username
+    +mfaActivo
+    +activo
+  }
+  class Rol {
+    +nombre
+    +permisos[]
+  }
+  class Empleado {
+    +dni
+    +cargo
+    +fechaIngreso
+  }
+  class Dispositivo {
+    +tipo
+    +estado
+    +esEmisorPrincipal
+  }
+  class PropuestaIA {
+    +tipoOperacion
+    +borrador JSON
+    +justificacion
+    +estado
+    +aprobar(usuario)
+    +rechazar(usuario, motivo)
+  }
+  class Conversacion {
+    +titulo
+    +estado
+  }
+  class RegistroAuditoria {
+    +fechaHora
+    +usuario
+    +dispositivo
+    +evento
+    +accion
+    +resultado
+    +estadoFinal
+  }
+
+  Empresa "1" *-- "1..*" Sucursal
+  Sucursal "1" *-- "0..*" Almacen
+  Empresa "1" *-- "1..*" Usuario
+  Usuario "*" -- "1..*" Rol
+  Usuario "0..1" -- "0..1" Empleado
+  Usuario "1" -- "0..*" Dispositivo
+  Usuario "1" -- "0..*" Conversacion
+  Conversacion "1" -- "0..*" PropuestaIA : origina
+  PropuestaIA "*" --> "0..1" Usuario : aprobadaPor
+  Empresa "1" -- "0..*" RegistroAuditoria

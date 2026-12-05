@@ -1,0 +1,14 @@
+stateDiagram-v2
+  [*] --> Borrador
+  Borrador --> Planificada: MRP / creación manual
+  Planificada --> Liberada: materiales y BOM liberada
+  Liberada --> EnProceso: primer consumo o avance
+  EnProceso --> EnProceso: reportes de avance
+  EnProceso --> Terminada: última operación completa
+  Terminada --> Cerrada: costeo y asiento
+  Planificada --> Anulada
+  Liberada --> Anulada: sin consumos
+  EnProceso --> Suspendida: cambio de ingeniería / falta material
+  Suspendida --> EnProceso
+  Cerrada --> [*]
+  Anulada --> [*]

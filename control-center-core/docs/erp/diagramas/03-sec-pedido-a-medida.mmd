@@ -1,0 +1,30 @@
+sequenceDiagram
+  autonumber
+  actor V as Vendedor
+  actor I as Ingeniero
+  actor J as Jefe de producción
+  participant VEN as Módulo Ventas
+  participant ING as Módulo Ingeniería
+  participant PRO as Módulo Producción
+  participant INV as Módulo Inventario
+  participant FAC as Facturación SUNAT
+  participant CON as Contabilidad
+
+  V->>VEN: Crear cotización con requisitos del cliente
+  VEN->>ING: Solicitar diseño preliminar y costo estimado
+  I->>ING: Cargar plano preliminar y BOM estimada
+  ING-->>VEN: Costo de materiales y horas estimadas
+  VEN-->>V: Cotización lista para enviar
+  V->>VEN: Cliente acepta → convertir en pedido
+  VEN->>ING: Crear proyecto de ingeniería del pedido
+  I->>ING: Diseño final, planos y BOM en revisión
+  ING->>ING: Aprobación y liberación (versión R1)
+  ING->>PRO: BOM y ruta liberadas
+  J->>PRO: Ejecutar MRP y liberar orden de producción
+  PRO->>INV: Reservar materiales / generar requerimientos de compra
+  PRO->>INV: Consumos y producto terminado (reportes de planta)
+  INV-->>VEN: Producto disponible para despacho
+  V->>VEN: Despachar
+  VEN->>FAC: Emitir guía de remisión y factura electrónica
+  FAC-->>VEN: CDR aceptado por SUNAT
+  FAC->>CON: Asiento de venta y costo de venta

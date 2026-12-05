@@ -1,0 +1,84 @@
+classDiagram
+  direction LR
+  class TerceroBase {
+    <<abstract>>
+    +tipoDocumento
+    +numeroDocumento
+    +razonSocial
+  }
+  class Cliente {
+    +limiteCredito
+    +condicionPago
+  }
+  class Proveedor {
+    +condicionPago
+    +esAgenteRetencion
+  }
+  TerceroBase <|-- Cliente
+  TerceroBase <|-- Proveedor
+
+  class Articulo {
+    +codigo
+    +descripcion
+    +tipo
+    +controlLote
+    +controlSerie
+  }
+  class UnidadMedida { +codigoSunat }
+  class Cotizacion {
+    +numero
+    +fecha
+    +validez
+    +estado
+    +total
+  }
+  class PedidoVenta {
+    +numero
+    +fechaEntrega
+    +estado
+    +total
+  }
+  class LineaDocumento {
+    +cantidad
+    +precioUnitario
+    +descuento
+    +igv
+  }
+  class OrdenCompra {
+    +numero
+    +estado
+    +total
+  }
+  class Recepcion { +fecha }
+  class MovimientoInventario {
+    +tipo
+    +cantidad
+    +costoUnitario
+    +fecha
+  }
+  class Stock {
+    +cantidad
+    +costoPromedio
+  }
+  class Lote {
+    +codigo
+    +vencimiento
+  }
+  class Almacen
+
+  Cliente "1" -- "0..*" Cotizacion
+  Cotizacion "0..1" --> "0..1" PedidoVenta : seConvierteEn
+  Cliente "1" -- "0..*" PedidoVenta
+  Proveedor "1" -- "0..*" OrdenCompra
+  Cotizacion "1" *-- "1..*" LineaDocumento
+  PedidoVenta "1" *-- "1..*" LineaDocumento
+  OrdenCompra "1" *-- "1..*" LineaDocumento
+  LineaDocumento "*" --> "1" Articulo
+  Articulo "*" --> "1" UnidadMedida
+  OrdenCompra "1" -- "0..*" Recepcion
+  Recepcion "1" --> "1..*" MovimientoInventario
+  MovimientoInventario "*" --> "1" Articulo
+  MovimientoInventario "*" --> "1" Almacen
+  MovimientoInventario "*" --> "0..1" Lote
+  Stock "*" --> "1" Articulo
+  Stock "*" --> "1" Almacen

@@ -1,0 +1,41 @@
+flowchart TB
+  subgraph Clientes
+    T[Claude Tablet<br/>Emisor Principal]
+    W[Navegador / app de usuarios ERP]
+    D[Claude Desktop<br/>recurso asistido]
+  end
+  subgraph Core["Control Center Core (plataforma)"]
+    SEC[Seguridad y RBAC]
+    AUD[Auditoría]
+    MEM[Memoria operativa]
+    GW[Gateway / API / MCP]
+    MM[Gestor de módulos]
+    TSK[Tareas y agentes]
+  end
+  subgraph Modulos["Módulos ERP (independientes)"]
+    MA[Maestros]
+    VE[Ventas]
+    FE[Facturación SUNAT]
+    CO[Compras]
+    IN[Inventario]
+    IG[Ingeniería / PLM]
+    PR[Producción / MRP]
+    CT[Contabilidad]
+    RH[RR.HH. / Planilla]
+    IA[Propuestas IA]
+  end
+  subgraph Externos
+    SU[(SUNAT / OSE)]
+    BA[(Bancos)]
+    PL[Agentes de planta]
+    FS[(Archivos CAD)]
+  end
+  T & W & D --> GW
+  GW --> SEC --> MM
+  MM --> MA & VE & FE & CO & IN & IG & PR & CT & RH & IA
+  VE & CO & PR & FE & RH -. eventos .-> CT
+  FE --> SU
+  CT --> BA
+  TSK <--> PL
+  IG --> FS
+  MM --- AUD & MEM

@@ -1,0 +1,28 @@
+sequenceDiagram
+  autonumber
+  actor U as Usuario
+  participant FAC as Facturación SUNAT
+  participant FIR as Firma digital
+  participant OSE as SUNAT / OSE
+  participant CON as Contabilidad
+  participant AUD as Auditoría (Core)
+
+  U->>FAC: Emitir factura del pedido
+  FAC->>FAC: Validar RUC, serie, correlativo, IGV y totales
+  FAC->>FIR: Generar XML UBL 2.1 y firmar con el certificado
+  FIR-->>FAC: XML firmado
+  FAC->>OSE: Enviar comprobante
+  alt Aceptado
+    OSE-->>FAC: CDR aceptado
+    FAC->>CON: Generar asiento contable
+    FAC-->>U: Comprobante emitido (PDF + XML + CDR)
+  else Aceptado con observaciones
+    OSE-->>FAC: CDR con observaciones
+    FAC-->>U: Emitido, corregir en siguientes emisiones
+  else Rechazado
+    OSE-->>FAC: Rechazo con código de error
+    FAC-->>U: No emitido: corregir y reenviar (correlativo según norma)
+  else Sin respuesta
+    FAC->>FAC: Encolar reintento automático
+  end
+  FAC->>AUD: Registrar evento con usuario, dispositivo y resultado

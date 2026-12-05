@@ -1,0 +1,13 @@
+stateDiagram-v2
+  [*] --> Pendiente: la IA crea el borrador
+  Pendiente --> Aprobada: usuario con permiso aprueba
+  Pendiente --> Modificada: usuario edita el borrador
+  Modificada --> Aprobada
+  Pendiente --> Rechazada: con motivo (se guarda para aprender)
+  Pendiente --> Expirada: sin respuesta en el plazo
+  Aprobada --> Registrada: el módulo registra la operación
+  Aprobada --> Fallida: validación del módulo falla
+  Registrada --> [*]
+  Rechazada --> [*]
+  Expirada --> [*]
+  Fallida --> [*]

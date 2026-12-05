@@ -1,0 +1,85 @@
+classDiagram
+  direction LR
+  class ProyectoIngenieria {
+    +codigo
+    +estado
+    +fechaCompromiso
+  }
+  class DocumentoTecnico {
+    +tipo
+    +codigo
+  }
+  class VersionDocumento {
+    +revision
+    +archivo
+    +hash
+    +estado
+    +aprobadoPor
+  }
+  class BOM {
+    +articuloPadre
+    +revision
+    +estado
+    +vigenteDesde
+  }
+  class LineaBOM {
+    +articuloComponente
+    +cantidad
+    +mermaPorcentaje
+  }
+  class Ruta { +revision }
+  class Operacion {
+    +secuencia
+    +tiempoPreparacion
+    +tiempoUnitario
+  }
+  class CentroTrabajo {
+    +nombre
+    +capacidadHorasDia
+    +costoHora
+  }
+  class SolicitudCambio_ECR {
+    +motivo
+    +impactoEstimado
+    +estado
+  }
+  class OrdenCambio_ECO {
+    +estado
+    +fechaEfectiva
+    +aprobar()
+  }
+  class OrdenProduccion {
+    +numero
+    +cantidad
+    +estado
+    +liberar()
+    +cerrar()
+  }
+  class ConsumoMaterial {
+    +cantidad
+    +lote
+  }
+  class ReporteAvance {
+    +operacion
+    +cantidadBuena
+    +cantidadMerma
+    +horas
+  }
+  class PedidoVenta
+
+  PedidoVenta "1" -- "0..1" ProyectoIngenieria : origina
+  ProyectoIngenieria "1" *-- "0..*" DocumentoTecnico
+  DocumentoTecnico "1" *-- "1..*" VersionDocumento
+  ProyectoIngenieria "1" -- "0..*" BOM
+  BOM "1" *-- "1..*" LineaBOM
+  BOM "1" -- "0..*" VersionDocumento : referencia
+  Ruta "1" *-- "1..*" Operacion
+  Operacion "*" --> "1" CentroTrabajo
+  SolicitudCambio_ECR "1" --> "0..1" OrdenCambio_ECO : apruebaComo
+  OrdenCambio_ECO "1" --> "1..*" BOM : nuevaRevision
+  OrdenCambio_ECO "1" --> "0..*" VersionDocumento : nuevaRevision
+  OrdenProduccion "*" --> "1" BOM : fabricaSegun
+  OrdenProduccion "*" --> "1" Ruta
+  OrdenProduccion "*" --> "0..1" PedidoVenta
+  OrdenProduccion "1" *-- "0..*" ConsumoMaterial
+  OrdenProduccion "1" *-- "0..*" ReporteAvance

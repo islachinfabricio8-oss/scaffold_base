@@ -1,0 +1,24 @@
+sequenceDiagram
+  autonumber
+  actor U as Usuario (p. ej. comprador)
+  participant C as Claude (asistente)
+  participant CC as Control Center Core
+  participant MEM as Memoria operativa
+  participant M as Módulo ERP (Compras)
+  participant AUD as Auditoría
+
+  U->>C: "Prepara las compras de acero para los pedidos de esta semana"
+  C->>CC: Pedir contexto (permisos del usuario)
+  CC->>MEM: Conversación y datos recordados
+  CC->>M: Consultar necesidades de MRP y stock (solo lectura)
+  CC-->>C: Contexto autorizado
+  C->>CC: Crear PropuestaIA (borrador de 3 órdenes de compra + justificación)
+  CC->>M: Validar borrador (proveedores, precios, presupuesto)
+  CC->>AUD: Propuesta creada (usuario, dispositivo, conversación)
+  CC-->>C: Propuesta pendiente de aprobación
+  C-->>U: Resumen de la propuesta y enlace para revisar
+  U->>CC: Aprobar (o modificar / rechazar)
+  CC->>CC: Verificar permiso "compras.aprobar" del USUARIO, no de la IA
+  CC->>M: Registrar órdenes de compra definitivas
+  CC->>AUD: Aprobación y registro (quién aprobó y qué cambió)
+  CC-->>U: Órdenes registradas

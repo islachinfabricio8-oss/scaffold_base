@@ -1,0 +1,21 @@
+flowchart LR
+  VEN([👤 Vendedor])
+  ING([👤 Ingeniero de diseño])
+  JPR([👤 Jefe de producción])
+  CLI([👤 Cliente final])
+  subgraph S1["Control Center ERP — Ventas e Ingeniería"]
+    direction TB
+    UC1((Cotizar pedido a medida))
+    UC2((Registrar pedido de venta))
+    UC3((Consultar avance del pedido))
+    UC4((Gestionar proyecto de diseño))
+    UC5((Versionar y aprobar planos CAD))
+    UC6((Definir BOM y ruta))
+    UC7((Solicitar y aprobar cambio ECR/ECO))
+  end
+  VEN --- UC1 & UC2 & UC3
+  ING --- UC4 & UC5 & UC6 & UC7
+  JPR --- UC7
+  UC1 -. «include» .-> UC4
+  UC2 -. «include» .-> UC4
+  UC3 -.-> CLI

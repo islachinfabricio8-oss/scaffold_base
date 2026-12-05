@@ -1,0 +1,21 @@
+sequenceDiagram
+  autonumber
+  actor O as Operario
+  participant AG as Agente de planta (tablet/PC de taller)
+  participant CC as Control Center Hub
+  participant PRO as Módulo Producción
+  participant INV as Módulo Inventario
+  participant CON as Contabilidad
+
+  O->>AG: Escanear orden y material (lote)
+  AG->>CC: Reportar consumo (conexión saliente segura)
+  CC->>PRO: Registrar consumo en la orden
+  PRO->>INV: Salida de almacén (kardex)
+  O->>AG: Reportar operación terminada (cantidad buena y merma)
+  AG->>CC: Reporte de avance
+  CC->>PRO: Actualizar avance y horas
+  alt Última operación
+    PRO->>INV: Ingreso de producto terminado
+    PRO->>CON: Costeo y asiento de producción
+  end
+  Note over AG,CC: Sin conexión: el agente guarda los reportes y los envía al reconectar

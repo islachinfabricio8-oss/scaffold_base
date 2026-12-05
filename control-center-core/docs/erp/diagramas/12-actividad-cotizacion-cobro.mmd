@@ -1,0 +1,21 @@
+flowchart TD
+  A([Solicitud del cliente]) --> B[Ventas: cotización]
+  B --> C{¿Requiere diseño?}
+  C -- Sí --> D[Ingeniería: diseño preliminar y costo]
+  C -- No --> E[Precio de lista]
+  D --> F[Ventas: enviar cotización]
+  E --> F
+  F --> G{¿Cliente acepta?}
+  G -- No --> Z1([Cotización perdida: registrar motivo])
+  G -- Sí --> H[Pedido de venta]
+  H --> I[Ingeniería: diseño final, planos y BOM liberados]
+  I --> J[Producción: MRP]
+  J --> K{¿Hay material?}
+  K -- No --> L[Compras: orden de compra y recepción]
+  L --> M
+  K -- Sí --> M[Producción: orden liberada y fabricación]
+  M --> N[Almacén: producto terminado]
+  N --> O[Despacho con guía electrónica]
+  O --> P[Factura electrónica SUNAT]
+  P --> Q[Cobro y conciliación bancaria]
+  Q --> R([Asientos y cierre contable])

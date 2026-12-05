@@ -1,0 +1,23 @@
+flowchart LR
+  CON([👤 Contador])
+  RRH([👤 Analista RR.HH.])
+  VEN([👤 Vendedor])
+  subgraph S3["Control Center ERP — Finanzas y Personas"]
+    direction TB
+    UC15((Emitir comprobante electrónico))
+    UC16((Registrar cobros y pagos))
+    UC17((Conciliar bancos))
+    UC18((Cerrar periodo y generar PLE))
+    UC19((Calcular planilla))
+    UC20((Generar PLAME))
+  end
+  SUNAT([🏛 SUNAT / OSE])
+  BAN([🏦 Bancos])
+  VEN --- UC15
+  CON --- UC15 & UC16 & UC17 & UC18
+  RRH --- UC19 & UC20
+  UC15 -.-> SUNAT
+  UC18 -.-> SUNAT
+  UC20 -.-> SUNAT
+  UC17 -.-> BAN
+  UC16 -.-> BAN
