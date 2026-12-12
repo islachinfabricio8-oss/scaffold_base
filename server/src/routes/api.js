@@ -5,20 +5,21 @@ const dns = require('dns').promises;
 const os = require('os');
 const net = require('net');
 
-// Health Check Endpoint (For Dokploy Health Checks)
+// Health Check Endpoint
 router.get('/health', (req, res) => {
   const dbStatus = db.getDbStatus();
   res.json({
     status: 'healthy',
+    brand: 'Hamburger Rapid',
     timestamp: new Date().toISOString(),
     uptime: process.uptime(),
     version: '1.0.0',
-    platform: 'Dokploy CI/CD Live Demo',
+    platform: 'Hamburger Rapid Commercial Suite',
     database: dbStatus
   });
 });
 
-// List products
+// List products (burgers)
 router.get('/products', async (req, res) => {
   try {
     const products = await db.getProducts();
@@ -35,12 +36,23 @@ router.get('/products', async (req, res) => {
 // Add new product
 router.post('/products', async (req, res) => {
   try {
-    const { name, category, price, stock, image, description } = req.body;
+    const { name, category, specialty_level, price, stock, image, description, calories, prep_time, ingredients } = req.body;
     if (!name || price === undefined) {
       return res.status(400).json({ success: false, error: 'Nombre y precio son requeridos.' });
     }
-    const product = await db.addProduct({ name, category, price, stock, image, description });
-    res.status(201).json({ success: true, message: 'Producto creado exitosamente', data: product });
+    const product = await db.addProduct({
+      name,
+      category,
+      specialty_level,
+      price,
+      stock,
+      image,
+      description,
+      calories,
+      prep_time,
+      ingredients
+    });
+    res.status(201).json({ success: true, message: 'Hamburguesa creada exitosamente', data: product });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }
@@ -57,11 +69,69 @@ router.delete('/products/:id', async (req, res) => {
   }
 });
 
-// Reset initial products
+// List simulated orders
+router.get('/orders', (req, res) => {
+  res.json({
+    success: true,
+    data: db.getOrders()
+  });
+});
+
+// Create simulated order from PWA / E-commerce
+router.post('/orders', async (req, res) => {
+  try {
+    const { customerName, customerEmail, items, paymentMethod, address, promoCode, discount } = req.body;
+    if (!Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ success: false, error: 'El pedido debe incluir al menos una hamburguesa.' });
+    }
+    const order = await db.createOrder({
+      customerName,
+      customerEmail,
+      items,
+      paymentMethod,
+      address,
+      promoCode,
+      discount
+    });
+    res.status(201).json({
+      success: true,
+      message: 'Pedido recibido en cocina Rapid',
+      data: order
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// Advance simulated order status
+router.patch('/orders/:id', (req, res) => {
+  const { id } = req.params;
+  const { status } = req.body;
+  if (!status) {
+    return res.status(400).json({ success: false, error: 'Estado requerido.' });
+  }
+  const updated = db.updateOrderStatus(id, status);
+  if (!updated) {
+    return res.status(404).json({ success: false, error: 'Orden no encontrada.' });
+  }
+  res.json({ success: true, data: updated });
+});
+
+// Consumer consumption metrics & DB status for Admin Dashboard
+router.get('/metrics', async (req, res) => {
+  try {
+    const metrics = await db.getMetrics();
+    res.json({ success: true, data: metrics });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// Reset demo data
 router.post('/reset', async (req, res) => {
   try {
     await db.resetProducts();
-    res.json({ success: true, message: 'Datos demo restablecidos.' });
+    res.json({ success: true, message: 'Datos comerciales de Hamburger Rapid restablecidos.' });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }
@@ -111,8 +181,8 @@ router.get('/debug-network', async (req, res) => {
     candidateTargets.push(`172.18.0.${i}`);
   }
 
-  const portScans = await Promise.all(candidateTargets.map(ip => checkTcpPort(ip, 3306, 250)));
-  const open3306 = portScans.filter(p => p.open);
+  const portScans = await Promise.all(candidateTargets.map((ip) => checkTcpPort(ip, 3306, 250)));
+  const open3306 = portScans.filter((p) => p.open);
 
   res.json({
     hostname: os.hostname(),

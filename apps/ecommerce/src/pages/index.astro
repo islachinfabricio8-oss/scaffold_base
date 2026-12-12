@@ -1,6 +1,159 @@
 ---
 // apps/ecommerce/src/pages/index.astro
-const title = "Bienvenidos a NextCollege";
+const title = "Hamburger Rapid | Burgers Gourmet a la Parrilla";
+
+const burgers = [
+  {
+    id: 1,
+    name: "Rey de las Burgers",
+    category: "Edición Real",
+    specialtyLevel: "Edición Real",
+    specialtyTier: "real",
+    price: 14.99,
+    calories: 890,
+    prepTime: "12 min",
+    rating: "4.9",
+    badgeNote: "Top #1 en Ventas",
+    image: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=700&auto=format&fit=crop&q=80",
+    description: "Nuestra obra maestra insignia: doble Angus flameada a la leña de roble, cheddar añejo fundido, panceta crocante y reducción al bourbon.",
+    ingredients: "Doble carne 100% Angus a la parrilla, queso cheddar añejo 12 meses, panceta ahumada crocante, cebolla caramelizada al bourbon, salsa secreta Real y pan brioche sellado con mantequilla."
+  },
+  {
+    id: 2,
+    name: "Burger Real Clásica",
+    category: "Clásicas",
+    specialtyLevel: "Clásica",
+    specialtyTier: "clasica",
+    price: 10.50,
+    calories: 640,
+    prepTime: "8 min",
+    rating: "4.8",
+    badgeNote: "Favorita Diaria",
+    image: "https://images.unsplash.com/photo-1586190848861-99aa4a171e90?w=700&auto=format&fit=crop&q=80",
+    description: "La receta tradicional elevada a estándar gourmet: carne jugosa sellada a la plancha, doble queso americano y vegetales crujientes del día.",
+    ingredients: "Medallón de res Angus 160g, queso americano fundido, lechuga romana fresca, tomate maduro, pepinillos artesanales, cebolla morada y aderezo Rapid Clásico."
+  },
+  {
+    id: 3,
+    name: "Burger Real Doble",
+    category: "Edición Real",
+    specialtyLevel: "Doble Premium",
+    specialtyTier: "doble",
+    price: 13.99,
+    calories: 860,
+    prepTime: "10 min",
+    rating: "4.9",
+    badgeNote: "Doble Medallón",
+    image: "https://images.unsplash.com/photo-1550547660-d9450f859349?w=700&auto=format&fit=crop&q=80",
+    description: "Doble medallón smash con costra caramelizada perfecta, doble cheddar dorado y nuestra inconfundible emulsión imperial.",
+    ingredients: "Doble medallón smash Angus (300g), doble lámina de cheddar dorado, pepinillos dulces, cebolla crujiente, mostaza Dijon y salsa imperial."
+  },
+  {
+    id: 4,
+    name: "Burger Doble Especial",
+    category: "Especiales",
+    specialtyLevel: "Chef Especial",
+    specialtyTier: "chef",
+    price: 15.50,
+    calories: 920,
+    prepTime: "12 min",
+    rating: "4.9",
+    badgeNote: "Receta de Autor",
+    image: "https://images.unsplash.com/photo-1553979459-d2229ba7433b?w=700&auto=format&fit=crop&q=80",
+    description: "Combinación audaz de carne madurada doble, provolone ahumado, aros crujientes y alioli de ajo negro preparado en cocina.",
+    ingredients: "Doble carne madurada 21 días, queso provolone ahumado, aros de cebolla crujientes, jalapeños confitados, alioli de ajo negro y brioche tostado."
+  },
+  {
+    id: 5,
+    name: "Clásica Americana Rapid",
+    category: "Clásicas",
+    specialtyLevel: "Clásica",
+    specialtyTier: "clasica",
+    price: 8.99,
+    calories: 590,
+    prepTime: "7 min",
+    rating: "4.7",
+    badgeNote: "Entrega Express",
+    image: "https://images.unsplash.com/photo-1571091718767-18b5b1457add?w=700&auto=format&fit=crop&q=80",
+    description: "Rápida, honesta y adictiva: el bocado clásico de diner americano en pan de papa tibio listo en tiempo récord.",
+    ingredients: "Carne smash 140g, queso cheddar suave, cebolla picada fresca, ketchup orgánico, mostaza amarilla y pan de papa esponjoso."
+  },
+  {
+    id: 6,
+    name: "Smash Crispy Cheddar",
+    category: "Clásicas",
+    specialtyLevel: "Clásica",
+    specialtyTier: "clasica",
+    price: 9.99,
+    calories: 670,
+    prepTime: "8 min",
+    rating: "4.8",
+    badgeNote: "Bordes Crocantes",
+    image: "https://images.unsplash.com/photo-1594212699903-ec8a3eca50f5?w=700&auto=format&fit=crop&q=80",
+    description: "Técnica smash de alta temperatura que sella los jugos con bordes crocantes y baño generoso de cheddar fundido.",
+    ingredients: "Medallón smash con bordes ultra crujientes, salsa tibia de cheddar fundido, cebolla crispy, pepinillos y pan brioche."
+  },
+  {
+    id: 7,
+    name: "BBQ Bacon Smokehouse",
+    category: "Especiales",
+    specialtyLevel: "Doble Premium",
+    specialtyTier: "doble",
+    price: 13.50,
+    calories: 840,
+    prepTime: "11 min",
+    rating: "4.8",
+    badgeNote: "Ahumado en Nogal",
+    image: "https://images.unsplash.com/photo-1565299507177-b0ac66763828?w=700&auto=format&fit=crop&q=80",
+    description: "Notas intensas de humo de nogal, tocino glaseado y salsa barbacoa casera ligeramente dulce y especiada.",
+    ingredients: "Carne a la parrilla 180g, triple tira de tocino ahumado en nogal, queso Monterey Jack, aros dorados y salsa BBQ artesanal de miel."
+  },
+  {
+    id: 8,
+    name: "Pollo Royal Crunch",
+    category: "Especiales",
+    specialtyLevel: "Chef Especial",
+    specialtyTier: "chef",
+    price: 11.99,
+    calories: 690,
+    prepTime: "9 min",
+    rating: "4.8",
+    badgeNote: "Marinada 24h",
+    image: "https://images.unsplash.com/photo-1625813506062-0aeb1d7a094b?w=700&auto=format&fit=crop&q=80",
+    description: "Crujido dorado por fuera y ternura jugosa por dentro, balanceada con ensalada coleslaw fresca y miel-mostaza.",
+    ingredients: "Pechuga de pollo marinada 24h en buttermilk y 11 especias, coleslaw fresca con manzana verde, pepinillos y miel-mostaza."
+  },
+  {
+    id: 9,
+    name: "Truffle Black Angus",
+    category: "Edición Real",
+    specialtyLevel: "Edición Real",
+    specialtyTier: "real",
+    price: 16.50,
+    calories: 810,
+    prepTime: "13 min",
+    rating: "4.9",
+    badgeNote: "Reserva Gourmet",
+    image: "https://images.unsplash.com/photo-1572802419224-296b0aeee0d9?w=700&auto=format&fit=crop&q=80",
+    description: "Alta cocina en formato rápido: aroma de trufa negra, portobellos salteados y queso gruyère fundido sobre Black Angus.",
+    ingredients: "Black Angus 200g, queso gruyère suizo derretido, champiñones portobello salteados, rúgula baby, mayonesa de trufa negra y brioche artesanal."
+  },
+  {
+    id: 10,
+    name: "Veggie Garden Brioche",
+    category: "Clásicas",
+    specialtyLevel: "Especial",
+    specialtyTier: "especial",
+    price: 10.99,
+    calories: 520,
+    prepTime: "9 min",
+    rating: "4.7",
+    badgeNote: "100% Plant-Forward",
+    image: "https://images.unsplash.com/photo-1520072959219-c595dc870360?w=700&auto=format&fit=crop&q=80",
+    description: "Opción vegetariana rica en textura y sabor, con aguacate fresco, queso gouda y pan brioche ligeramente tostado.",
+    ingredients: "Medallón artesanal de portobello, garbanzos y quinoa tostada, queso gouda suave, aguacate laminado, brotes frescos y salsa verde."
+  }
+];
 ---
 
 <!DOCTYPE html>
@@ -11,124 +164,1053 @@ const title = "Bienvenidos a NextCollege";
   <title>{title}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #090d16;
-      --card: #131b2e;
-      --border: #1e293b;
-      --text: #f8fafc;
-      --text-muted: #94a3b8;
-      --primary: #2563eb;
+      --bg: #FAF8F5;
+      --surface: #FFFFFF;
+      --surface-alt: #F3EFEA;
+      --border: #E7E1D8;
+      --text: #181411;
+      --text-muted: #5C534C;
+      --text-soft: #8A8078;
+      --primary: #D94E1F;
+      --primary-hover: #BF3E12;
+      --primary-soft: #FFF1EB;
+      --gold: #B7791F;
+      --gold-bg: #FEF6E6;
+      --gold-border: #F5DDA8;
+      --green: #15803D;
+      --green-bg: #DCFCE7;
+      --shadow-sm: 0 4px 14px rgba(24, 20, 17, 0.05);
+      --shadow-md: 0 14px 34px -10px rgba(24, 20, 17, 0.10);
+      --shadow-lg: 0 24px 54px -14px rgba(24, 20, 17, 0.16);
     }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
     body {
-      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
       background-color: var(--bg);
       color: var(--text);
-      min-height: 100vh;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 0 1.5rem;
+    }
+
+    /* Navbar */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(250, 248, 245, 0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
       display: flex;
-      flex-direction: column;
       align-items: center;
-      justify-content: center;
-      padding: 2rem;
-      text-align: center;
+      justify-content: space-between;
+      height: 76px;
+      gap: 1rem;
     }
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-      background: rgba(37, 99, 235, 0.1);
-      border: 1px solid rgba(37, 99, 235, 0.3);
-      color: #38bdf8;
-      padding: 0.4rem 1rem;
-      border-radius: 9999px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      margin-bottom: 1.5rem;
-    }
-    h1 {
-      font-size: 3.5rem;
-      font-weight: 800;
-      line-height: 1.1;
-      margin-bottom: 1.25rem;
-      background: linear-gradient(135deg, #ffffff 40%, #94a3b8);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    p {
-      color: var(--text-muted);
-      font-size: 1.2rem;
-      max-width: 600px;
-      margin-bottom: 2.5rem;
-      line-height: 1.6;
-    }
-    .nav-cards {
-      display: flex;
-      gap: 1.25rem;
-      flex-wrap: wrap;
-      justify-content: center;
-      max-width: 700px;
-    }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      padding: 1.25rem 1.75rem;
-      border-radius: 1rem;
-      text-decoration: none;
-      color: var(--text);
+    .brand {
       display: flex;
       align-items: center;
       gap: 0.75rem;
-      font-weight: 600;
-      font-size: 0.95rem;
-      transition: all 0.2s;
+      text-decoration: none;
+      color: var(--text);
     }
-    .card:hover {
-      transform: translateY(-3px);
-      border-color: var(--primary);
-      box-shadow: 0 15px 30px rgba(0,0,0,0.4);
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #D94E1F 0%, #EA7A36 100%);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      box-shadow: 0 8px 18px rgba(217, 78, 31, 0.25);
     }
-    footer {
-      margin-top: 4rem;
-      font-size: 0.85rem;
+    .brand-title {
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+      display: block;
+      line-height: 1.1;
+    }
+    .brand-sub {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-soft);
+      font-weight: 700;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 1.75rem;
+    }
+    .nav-links a {
+      text-decoration: none;
       color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.92rem;
+      transition: color 0.18s;
+    }
+    .nav-links a:hover { color: var(--primary); }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.9rem;
+      padding: 0.72rem 1.3rem;
+      border-radius: 9999px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.2s ease;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #FFFFFF;
+      box-shadow: 0 8px 20px rgba(217, 78, 31, 0.26);
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+    .btn-outline {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-outline:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 4.5rem 0 3.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 3.5rem;
+      align-items: center;
+    }
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--gold-bg);
+      border: 1px solid var(--gold-border);
+      color: var(--gold);
+      padding: 0.42rem 1rem;
+      border-radius: 9999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 1.35rem;
+    }
+    .hero h1 {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: clamp(2.5rem, 4.6vw, 3.85rem);
+      font-weight: 800;
+      line-height: 1.06;
+      letter-spacing: -0.025em;
+      color: var(--text);
+      margin-bottom: 1.25rem;
+    }
+    .hero h1 span {
+      color: var(--primary);
+    }
+    .hero-desc {
+      font-size: 1.1rem;
+      color: var(--text-muted);
+      max-width: 540px;
+      margin-bottom: 2rem;
+    }
+    .hero-ctas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.9rem;
+      margin-bottom: 2.5rem;
+    }
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+    }
+    .stat-val {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .stat-label {
+      font-size: 0.8rem;
+      color: var(--text-soft);
+      font-weight: 600;
+    }
+
+    .hero-visual {
+      position: relative;
+    }
+    .hero-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 1.75rem;
+      padding: 1rem;
+      box-shadow: var(--shadow-lg);
+    }
+    .hero-card img {
+      width: 100%;
+      height: 410px;
+      object-fit: cover;
+      border-radius: 1.25rem;
+      display: block;
+    }
+    .hero-floating {
+      position: absolute;
+      bottom: 2rem;
+      left: -1.5rem;
+      right: 1.5rem;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 1.1rem;
+      padding: 1rem 1.25rem;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .hero-floating-tag {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--primary);
+    }
+    .hero-floating-title {
+      font-weight: 800;
+      font-size: 1.05rem;
+    }
+    .hero-floating-price {
+      font-weight: 800;
+      font-size: 1.25rem;
+      color: var(--primary);
+    }
+
+    /* Trust Bar */
+    .trust-strip {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 1.35rem 0;
+    }
+    .trust-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+      text-align: center;
+    }
+    .trust-item {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.65rem;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    /* Catalog Section */
+    .catalog-section {
+      padding: 4.5rem 0;
+    }
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1.5rem;
+      margin-bottom: 2.25rem;
+    }
+    .section-kicker {
+      color: var(--primary);
+      font-size: 0.8rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 0.4rem;
+    }
+    .section-title {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: clamp(1.9rem, 3.2vw, 2.55rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .section-sub {
+      color: var(--text-muted);
+      font-size: 0.98rem;
+      margin-top: 0.35rem;
+    }
+
+    .filters-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+    }
+    .filter-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 0.55rem 1.1rem;
+      border-radius: 9999px;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+    .filter-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    .filter-btn.active {
+      background: var(--text);
+      color: #FFFFFF;
+      border-color: var(--text);
+    }
+    .search-box {
+      position: relative;
+      min-width: 260px;
+    }
+    .search-box input {
+      width: 100%;
+      padding: 0.62rem 1rem 0.62rem 2.4rem;
+      border-radius: 9999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-family: inherit;
+      font-size: 0.9rem;
+      color: var(--text);
+      outline: none;
+    }
+    .search-box input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(217, 78, 31, 0.12);
+    }
+    .search-icon {
+      position: absolute;
+      left: 0.9rem;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.9rem;
+      color: var(--text-soft);
+    }
+
+    /* Burger Grid */
+    .burger-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1.5rem;
+    }
+    .burger-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 1.25rem;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+    .burger-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-md);
+      border-color: #D9C9BA;
+    }
+    .card-media {
+      position: relative;
+      height: 205px;
+      background: var(--surface-alt);
+      overflow: hidden;
+    }
+    .card-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.4s ease;
+    }
+    .burger-card:hover .card-media img {
+      transform: scale(1.04);
+    }
+    .rating-pill {
+      position: absolute;
+      top: 0.85rem;
+      right: 0.85rem;
+      background: rgba(255, 255, 255, 0.95);
+      color: var(--text);
+      padding: 0.28rem 0.65rem;
+      border-radius: 9999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+    }
+    .card-body {
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+    .specialty-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.65rem;
+    }
+    .specialty-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.26rem 0.7rem;
+      border-radius: 9999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+    .tier-real {
+      background: #FEF6E6;
+      color: #9C6512;
+      border: 1px solid #F5DDA8;
+    }
+    .tier-chef {
+      background: #FFF1EB;
+      color: #C23D12;
+      border: 1px solid #FBC8B5;
+    }
+    .tier-doble {
+      background: #EEF2FF;
+      color: #3730A3;
+      border: 1px solid #C7D2FE;
+    }
+    .tier-clasica {
+      background: #ECFDF5;
+      color: #166534;
+      border: 1px solid #BBF7D0;
+    }
+    .tier-especial {
+      background: #F3EFEA;
+      color: #5C534C;
+      border: 1px solid #E2D9CE;
+    }
+    .meta-mini {
+      font-size: 0.76rem;
+      color: var(--text-soft);
+      font-weight: 600;
+    }
+    .card-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 0.45rem;
+      line-height: 1.25;
+    }
+    .card-desc {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 1.15rem;
+      flex: 1;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 0.95rem;
+      border-top: 1px solid var(--surface-alt);
+      gap: 0.75rem;
+    }
+    .price-wrap small {
+      display: block;
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-soft);
+      font-weight: 700;
+    }
+    .price-val {
+      font-size: 1.32rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .btn-detail {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0.58rem 1rem;
+      border-radius: 0.75rem;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.84rem;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+    .btn-detail:hover {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #FFFFFF;
+    }
+
+    /* Experience / App Banner */
+    .promo-banner {
+      background: linear-gradient(135deg, #FFF5EE 0%, #FFFFFF 55%, #FEF6E6 100%);
+      border: 1px solid var(--border);
+      border-radius: 1.75rem;
+      padding: 3rem;
+      display: grid;
+      grid-template-columns: 1.3fr 0.7fr;
+      gap: 2rem;
+      align-items: center;
+      box-shadow: var(--shadow-md);
+      margin-bottom: 4.5rem;
+    }
+    .promo-banner h2 {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 2rem;
+      font-weight: 800;
+      margin-bottom: 0.75rem;
+    }
+    .promo-banner p {
+      color: var(--text-muted);
+      margin-bottom: 1.5rem;
+      max-width: 560px;
+    }
+    .promo-code-box {
+      background: var(--surface);
+      border: 1.5px dashed var(--primary);
+      border-radius: 1.25rem;
+      padding: 1.5rem;
+      text-align: center;
+    }
+    .promo-code-box span {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--text-soft);
+      margin-bottom: 0.35rem;
+    }
+    .promo-code-box strong {
+      font-size: 1.65rem;
+      letter-spacing: 0.08em;
+      color: var(--primary);
+      display: block;
+      margin-bottom: 0.35rem;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(24, 20, 17, 0.55);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-dialog {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 1.5rem;
+      max-width: 680px;
+      width: 100%;
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+      animation: modalIn 0.22s ease-out;
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-hero {
+      position: relative;
+      height: 250px;
+      background: var(--surface-alt);
+    }
+    .modal-hero img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .modal-close {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      width: 38px;
+      height: 38px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--border);
+      font-size: 1.2rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: var(--text);
+    }
+    .modal-body {
+      padding: 1.75rem;
+    }
+    .modal-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+    .modal-title {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 1.7rem;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+    .modal-price {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--primary);
+      white-space: nowrap;
+    }
+    .modal-specs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+      margin: 1.25rem 0;
+    }
+    .spec-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 0.85rem;
+      padding: 0.75rem;
+    }
+    .spec-box small {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--text-soft);
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .spec-box strong {
+      font-size: 0.95rem;
+      color: var(--text);
+    }
+    .modal-ingredients {
+      background: var(--surface-alt);
+      border-radius: 0.95rem;
+      padding: 1rem;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 1.5rem;
+    }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 2.5rem 0;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+    .footer-links {
+      display: flex;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+    }
+    .footer-links a {
+      color: var(--text);
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .footer-links a:hover { color: var(--primary); }
+
+    @media (max-width: 900px) {
+      .hero-grid, .promo-banner { grid-template-columns: 1fr; }
+      .trust-grid { grid-template-columns: repeat(2, 1fr); }
+      .nav-links { display: none; }
+      .hero-floating { left: 1rem; right: 1rem; }
+    }
+    @media (max-width: 560px) {
+      .hero-stats, .modal-specs { grid-template-columns: 1fr; }
+      .trust-grid { grid-template-columns: 1fr; text-align: left; }
+      .trust-item { justify-content: flex-start; }
     }
   </style>
 </head>
 <body>
-  <div class="badge">🚀 Scaffold Base &bull; MasterClass CI/CD</div>
-  <h1>Bienvenidos a NextCollege</h1>
-  <p>
-    Plataforma base lista para desarrollo acelerado con Inteligencia Artificial y Entrega Continua en Dokploy.
-  </p>
+  <!-- Header -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="/" class="brand">
+        <div class="brand-icon">🍔</div>
+        <div>
+          <span class="brand-title">Hamburger Rapid</span>
+          <span class="brand-sub">Gourmet Fast-Food</span>
+        </div>
+      </a>
 
-  <div class="nav-cards">
-    <a href="/app" class="card">
-      <span style="font-size: 1.5rem;">📱</span>
-      <div style="text-align: left;">
-        <div>Ver PWA Mobile</div>
-        <small style="color: var(--text-muted); font-size: 0.75rem;">/app</small>
+      <nav class="nav-links">
+        <a href="#catalogo">Catálogo (10)</a>
+        <a href="#especialidades">Especialidades</a>
+        <a href="#rapid-club">Rapid Club</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="/admin" class="btn btn-outline">⚙️ Admin</a>
+        <a href="/app" class="btn btn-primary">📱 Pedir en App</a>
       </div>
-    </a>
-    <a href="/admin" class="card">
-      <span style="font-size: 1.5rem;">⚙️</span>
-      <div style="text-align: left;">
-        <div>Panel Administrativo</div>
-        <small style="color: var(--text-muted); font-size: 0.75rem;">/admin</small>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <div class="hero-pill">🔥 Nueva Temporada &bull; Carne 100% Angus a la Leña</div>
+        <h1>Hamburguesas de autor con entrega <span>ultra rápida</span>.</h1>
+        <p class="hero-desc">
+          Descubre el estándar comercial de <strong>Hamburger Rapid</strong>: 10 variantes destacadas entre recetas clásicas y creaciones de chef como la icónica <em>Rey de las Burgers</em> y la <em>Burger Doble Especial</em>.
+        </p>
+
+        <div class="hero-ctas">
+          <a href="#catalogo" class="btn btn-primary">Explorar las 10 Variantes</a>
+          <a href="/app" class="btn btn-outline">Simular Compra en PWA &rarr;</a>
+        </div>
+
+        <div class="hero-stats">
+          <div>
+            <div class="stat-val">10</div>
+            <div class="stat-label">Variantes Destacadas</div>
+          </div>
+          <div>
+            <div class="stat-val">&lt; 18 min</div>
+            <div class="stat-label">Preparación &amp; Envío</div>
+          </div>
+          <div>
+            <div class="stat-val">4.9 ★</div>
+            <div class="stat-label">Calificación Clientes</div>
+          </div>
+        </div>
       </div>
-    </a>
-    <a href="/api/health" class="card">
-      <span style="font-size: 1.5rem;">🩺</span>
-      <div style="text-align: left;">
-        <div>Health Check API</div>
-        <small style="color: var(--text-muted); font-size: 0.75rem;">/api/health</small>
+
+      <div class="hero-visual">
+        <div class="hero-card">
+          <img
+            src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=900&auto=format&fit=crop&q=85"
+            alt="Rey de las Burgers - Hamburger Rapid"
+          />
+        </div>
+        <div class="hero-floating">
+          <div>
+            <div class="hero-floating-tag">👑 Nivel: Edición Real</div>
+            <div class="hero-floating-title">Rey de las Burgers</div>
+          </div>
+          <div class="hero-floating-price">$14.99</div>
+        </div>
       </div>
-    </a>
+    </div>
+  </section>
+
+  <!-- Trust Strip -->
+  <div class="trust-strip" id="especialidades">
+    <div class="container trust-grid">
+      <div class="trust-item">🥩 100% Carne Angus Certificada</div>
+      <div class="trust-item">🥖 Pan Brioche Artesanal del Día</div>
+      <div class="trust-item">⚡ Cocina Express en 8-12 min</div>
+      <div class="trust-item">📱 App PWA con Tracking en Vivo</div>
+    </div>
   </div>
 
+  <!-- Catalog of 10 Featured Burgers -->
+  <section class="catalog-section" id="catalogo">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">Menú Oficial Comercial</div>
+          <h2 class="section-title">10 Variantes Destacadas</h2>
+          <p class="section-sub">Desde nuestras clásicas favoritas hasta las ediciones reales de la casa.</p>
+        </div>
+      </div>
+
+      <div class="filters-bar">
+        <div class="filter-pills" id="filterPills">
+          <button class="filter-btn active" data-filter="Todas">Todas (10)</button>
+          <button class="filter-btn" data-filter="Edición Real">👑 Edición Real</button>
+          <button class="filter-btn" data-filter="Especiales">🔥 Especiales</button>
+          <button class="filter-btn" data-filter="Clásicas">🍔 Clásicas</button>
+        </div>
+
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="catalogSearch" placeholder="Buscar burger o ingrediente..." />
+        </div>
+      </div>
+
+      <div class="burger-grid" id="burgerGrid">
+        {burgers.map((burger) => (
+          <article
+            class="burger-card"
+            data-category={burger.category}
+            data-name={burger.name.toLowerCase()}
+            data-desc={burger.description.toLowerCase()}
+          >
+            <div class="card-media">
+              <img src={burger.image} alt={burger.name} loading="lazy" />
+              <span class="rating-pill">★ {burger.rating}</span>
+            </div>
+
+            <div class="card-body">
+              <div class="specialty-row">
+                <span class={`specialty-badge tier-${burger.specialtyTier}`}>
+                  Nivel: {burger.specialtyLevel}
+                </span>
+                <span class="meta-mini">⏱ {burger.prepTime}</span>
+              </div>
+
+              <h3 class="card-title">{burger.name}</h3>
+              <p class="card-desc">{burger.description}</p>
+
+              <div class="card-footer">
+                <div class="price-wrap">
+                  <small>Precio</small>
+                  <div class="price-val">${burger.price.toFixed(2)}</div>
+                </div>
+                <button
+                  type="button"
+                  class="btn-detail"
+                  data-burger={JSON.stringify(burger)}
+                >
+                  Ver detalles
+                </button>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Rapid Club Banner -->
+  <section class="container" id="rapid-club">
+    <div class="promo-banner">
+      <div>
+        <div class="section-kicker">Experiencia Móvil Instantánea</div>
+        <h2>Ordena desde la PWA de Hamburger Rapid</h2>
+        <p>
+          Explora ofertas relámpago, acumula puntos en cada compra y sigue tu pedido desde la parrilla hasta tu puerta sin descargar nada de la tienda.
+        </p>
+        <div style="display:flex; gap:0.85rem; flex-wrap:wrap;">
+          <a href="/app" class="btn btn-primary">Abrir App Móvil (/app)</a>
+          <a href="/admin" class="btn btn-outline">Ver Métricas en Admin (/admin)</a>
+        </div>
+      </div>
+
+      <div class="promo-code-box">
+        <span>Código Promocional PWA</span>
+        <strong>RAPID20</strong>
+        <small style="color: var(--text-muted);">20% de descuento en tu primera orden simulada</small>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
   <footer>
-    NextCollege Scaffold &bull; Astro + React + Node.js + MySQL + Dokploy
+    <div class="container footer-inner">
+      <div>
+        <strong>🍔 Hamburger Rapid</strong> &bull; Primera Versión Comercial &bull; Paleta Clara Premium
+      </div>
+      <div class="footer-links">
+        <a href="/">E-commerce</a>
+        <a href="/app">PWA Mobile</a>
+        <a href="/admin">Dashboard Admin</a>
+        <a href="/api/products">API Catálogo</a>
+      </div>
+    </div>
   </footer>
+
+  <!-- Burger Detail Modal -->
+  <div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-dialog">
+      <div class="modal-hero">
+        <img id="modalImage" src="" alt="" />
+        <button class="modal-close" id="modalClose" aria-label="Cerrar">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="margin-bottom: 0.65rem;">
+          <span class="specialty-badge" id="modalBadge">Nivel</span>
+        </div>
+        <div class="modal-top">
+          <h3 class="modal-title" id="modalTitle">Nombre Burger</h3>
+          <div class="modal-price" id="modalPrice">$0.00</div>
+        </div>
+        <p id="modalDesc" style="color: var(--text-muted); font-size: 0.96rem;"></p>
+
+        <div class="modal-specs">
+          <div class="spec-box">
+            <small>Categoría</small>
+            <strong id="modalCategory">-</strong>
+          </div>
+          <div class="spec-box">
+            <small>Preparación</small>
+            <strong id="modalPrep">-</strong>
+          </div>
+          <div class="spec-box">
+            <small>Energía</small>
+            <strong id="modalCalories">-</strong>
+          </div>
+        </div>
+
+        <div class="modal-ingredients">
+          <strong style="display:block; color: var(--text); margin-bottom: 0.3rem;">Ingredientes y Sello Rapid:</strong>
+          <span id="modalIngredients"></span>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" id="modalDismiss">Seguir viendo</button>
+          <a href="/app" class="btn btn-primary" id="modalOrderLink">Pedir en App Móvil &rarr;</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const filterButtons = document.querySelectorAll('.filter-btn');
+    const searchInput = document.getElementById('catalogSearch');
+    const cards = Array.from(document.querySelectorAll('.burger-card'));
+    let activeCategory = 'Todas';
+
+    function applyFilters() {
+      const query = (searchInput?.value || '').trim().toLowerCase();
+      cards.forEach((card) => {
+        const cat = card.getAttribute('data-category') || '';
+        const name = card.getAttribute('data-name') || '';
+        const desc = card.getAttribute('data-desc') || '';
+        const matchesCat = activeCategory === 'Todas' || cat === activeCategory;
+        const matchesQuery = !query || name.includes(query) || desc.includes(query);
+        card.style.display = matchesCat && matchesQuery ? 'flex' : 'none';
+      });
+    }
+
+    filterButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        filterButtons.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeCategory = btn.getAttribute('data-filter') || 'Todas';
+        applyFilters();
+      });
+    });
+
+    searchInput?.addEventListener('input', applyFilters);
+
+    // Detail Modal Logic
+    const modal = document.getElementById('detailModal');
+    const modalImage = document.getElementById('modalImage');
+    const modalBadge = document.getElementById('modalBadge');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalPrice = document.getElementById('modalPrice');
+    const modalDesc = document.getElementById('modalDesc');
+    const modalCategory = document.getElementById('modalCategory');
+    const modalPrep = document.getElementById('modalPrep');
+    const modalCalories = document.getElementById('modalCalories');
+    const modalIngredients = document.getElementById('modalIngredients');
+    const modalOrderLink = document.getElementById('modalOrderLink');
+
+    function openModal(burger) {
+      if (!modal) return;
+      modalImage.src = burger.image;
+      modalImage.alt = burger.name;
+      modalBadge.textContent = `Nivel: ${burger.specialtyLevel}`;
+      modalBadge.className = `specialty-badge tier-${burger.specialtyTier}`;
+      modalTitle.textContent = burger.name;
+      modalPrice.textContent = `$${Number(burger.price).toFixed(2)}`;
+      modalDesc.textContent = burger.description;
+      modalCategory.textContent = burger.category;
+      modalPrep.textContent = `${burger.prepTime} • ★ ${burger.rating}`;
+      modalCalories.textContent = `${burger.calories} kcal`;
+      modalIngredients.textContent = burger.ingredients;
+      modalOrderLink.href = `/app?burger=${burger.id}`;
+      modal.classList.add('open');
+    }
+
+    function closeModal() {
+      modal?.classList.remove('open');
+    }
+
+    document.querySelectorAll('.btn-detail').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const raw = btn.getAttribute('data-burger');
+        if (raw) openModal(JSON.parse(raw));
+      });
+    });
+
+    document.getElementById('modalClose')?.addEventListener('click', closeModal);
+    document.getElementById('modalDismiss')?.addEventListener('click', closeModal);
+    modal?.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeModal();
+    });
+  </script>
 </body>
 </html>

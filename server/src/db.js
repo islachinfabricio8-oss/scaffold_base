@@ -1,417 +1,327 @@
 const mysql = require('mysql2/promise');
 
 const INITIAL_PRODUCTS = [
-  // --- HAMBURGUESAS MAESTRAS NEXTCOLLEGE RAPID (4) ---
-  {
-    id: 101,
-    name: 'Rey de las hamburguesas a la parrilla',
-    category: 'A la Parrilla',
-    price: 14.99,
-    stock: 45,
-    image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=500&auto=format&fit=crop&q=80',
-    description: 'Carne 100% Angus flameada a la leña de roble, queso cheddar añejo fundido, cebolla caramelizada al bourbon y panceta crocante.'
-  },
-  {
-    id: 102,
-    name: 'Hamburguesa Real',
-    category: 'A la Parrilla',
-    price: 11.50,
-    stock: 60,
-    image: 'https://images.unsplash.com/photo-1586190848861-99aa4a171e90?w=500&auto=format&fit=crop&q=80',
-    description: 'Doble medallón smash con costra caramelizada, queso americano fundido, pepinillos agridulces y aderezo imperial.'
-  },
-  {
-    id: 103,
-    name: 'Hamburguesa Royal Crispy',
-    category: 'Pollo Crispy',
-    price: 12.99,
-    stock: 35,
-    image: 'https://images.unsplash.com/photo-1625813506062-0aeb1d7a094b?w=500&auto=format&fit=crop&q=80',
-    description: 'Pechuga marinada en suero de leche 24h y 11 especias, ensalada coleslaw fresca con manzana y emulsión honey mustard.'
-  },
-  {
-    id: 104,
-    name: 'HamburguesaDouble Whopper',
-    category: 'Gigantes XXL',
-    price: 15.50,
-    stock: 28,
-    image: 'https://images.unsplash.com/photo-1550547660-d9450f859349?w=500&auto=format&fit=crop&q=80',
-    description: 'Doble medallón gigante a la parrilla de carbón vivo, lechuga romana, tomate maduro, aros de cebolla morada y salsa tártara.'
-  },
-
-  // --- COMPUTADORAS (10) ---
   {
     id: 1,
-    name: 'NextCollege Pro Laptop 15"',
-    category: 'Computadoras',
-    price: 1199.99,
-    stock: 24,
-    image: 'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=500&auto=format&fit=crop&q=60',
-    description: 'Portátil de alto rendimiento optimizado para desarrollo de software e inteligencia artificial.'
+    name: 'Rey de las Burgers',
+    category: 'Edición Real',
+    specialty_level: 'Edición Real',
+    price: 14.99,
+    stock: 42,
+    sold_count: 184,
+    calories: 890,
+    prep_time: '12 min',
+    rating: 4.9,
+    ingredients: 'Doble carne 100% Angus a la parrilla, queso cheddar añejo 12 meses, panceta ahumada crocante, cebolla caramelizada al bourbon, salsa secreta Real y pan brioche sellado con mantequilla.',
+    image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=700&auto=format&fit=crop&q=80',
+    description: 'Nuestra obra maestra insignia: doble Angus flameada a la leña de roble, cheddar añejo fundido, panceta crocante y reducción al bourbon.'
   },
   {
     id: 2,
-    name: 'Ultrabook DevMaster M3 14"',
-    category: 'Computadoras',
-    price: 1449.00,
-    stock: 18,
-    image: 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=500&auto=format&fit=crop&q=60',
-    description: 'Chasis ultrafino de aluminio, pantalla Retina y 32GB de memoria unificada.'
+    name: 'Burger Real Clásica',
+    category: 'Clásicas',
+    specialty_level: 'Clásica',
+    price: 10.50,
+    stock: 65,
+    sold_count: 246,
+    calories: 640,
+    prep_time: '8 min',
+    rating: 4.8,
+    ingredients: 'Medallón de res Angus 160g, queso americano fundido, lechuga romana fresca, tomate maduro, pepinillos artesanales, cebolla morada y aderezo Rapid Clásico.',
+    image: 'https://images.unsplash.com/photo-1586190848861-99aa4a171e90?w=700&auto=format&fit=crop&q=80',
+    description: 'La receta tradicional elevada a estándar gourmet: carne jugosa sellada a la plancha, doble queso americano y vegetales crujientes del día.'
   },
   {
     id: 3,
-    name: 'Estación de Trabajo AI Titan X',
-    category: 'Computadoras',
-    price: 2399.00,
-    stock: 12,
-    image: 'https://images.unsplash.com/photo-1587202372775-e229f172b9d7?w=500&auto=format&fit=crop&q=60',
-    description: 'Torre de cómputo para entrenamiento de modelos LLM locales y renderizado 3D.'
+    name: 'Burger Real Doble',
+    category: 'Edición Real',
+    specialty_level: 'Doble Premium',
+    price: 13.99,
+    stock: 38,
+    sold_count: 162,
+    calories: 860,
+    prep_time: '10 min',
+    rating: 4.9,
+    ingredients: 'Doble medallón smash Angus (300g), doble lámina de cheddar dorado, pepinillos dulces, cebolla crujiente, mostaza Dijon y salsa imperial.',
+    image: 'https://images.unsplash.com/photo-1550547660-d9450f859349?w=700&auto=format&fit=crop&q=80',
+    description: 'Doble medallón smash con costra caramelizada perfecta, doble cheddar dorado y nuestra inconfundible emulsión imperial.'
   },
   {
     id: 4,
-    name: 'Mini PC Compact Ryzen 9 Pro',
-    category: 'Computadoras',
-    price: 749.50,
-    stock: 35,
-    image: 'https://images.unsplash.com/photo-1593640408182-31c70c8268f5?w=500&auto=format&fit=crop&q=60',
-    description: 'Potencia de sobremesa en la palma de tu mano, silenciosa y de bajo consumo energético.'
+    name: 'Burger Doble Especial',
+    category: 'Especiales',
+    specialty_level: 'Chef Especial',
+    price: 15.50,
+    stock: 30,
+    sold_count: 139,
+    calories: 920,
+    prep_time: '12 min',
+    rating: 4.9,
+    ingredients: 'Doble carne madurada 21 días, queso provolone ahumado, aros de cebolla crujientes, jalapeños confitados, alioli de ajo negro y brioche tostado.',
+    image: 'https://images.unsplash.com/photo-1553979459-d2229ba7433b?w=700&auto=format&fit=crop&q=80',
+    description: 'Combinación audaz de carne madurada doble, provolone ahumado, aros crujientes y alioli de ajo negro preparado en cocina.'
   },
   {
     id: 5,
-    name: 'Laptop Gamer & Render RTX 4080',
-    category: 'Computadoras',
-    price: 1899.00,
-    stock: 15,
-    image: 'https://images.unsplash.com/photo-1603302576837-37561b2e2302?w=500&auto=format&fit=crop&q=60',
-    description: 'Pantalla 240Hz QHD, refrigeración líquida y gráfica NVIDIA RTX para cargas pesadas.'
+    name: 'Clásica Americana Rapid',
+    category: 'Clásicas',
+    specialty_level: 'Clásica',
+    price: 8.99,
+    stock: 74,
+    sold_count: 295,
+    calories: 590,
+    prep_time: '7 min',
+    rating: 4.7,
+    ingredients: 'Carne smash 140g, queso cheddar suave, cebolla picada fresca, ketchup orgánico, mostaza amarilla y pan de papa esponjoso.',
+    image: 'https://images.unsplash.com/photo-1571091718767-18b5b1457add?w=700&auto=format&fit=crop&q=80',
+    description: 'Rápida, honesta y adictiva: el bocado clásico de diner americano en pan de papa tibio listo en tiempo récord.'
   },
   {
     id: 6,
-    name: 'Tablet Pro Studio 12.9" Stylus',
-    category: 'Computadoras',
-    price: 899.00,
-    stock: 28,
-    image: 'https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?w=500&auto=format&fit=crop&q=60',
-    description: 'Pantalla OLED con lápiz óptico de baja latencia para diseño y programación táctil.'
+    name: 'Smash Crispy Cheddar',
+    category: 'Clásicas',
+    specialty_level: 'Clásica',
+    price: 9.99,
+    stock: 54,
+    sold_count: 198,
+    calories: 670,
+    prep_time: '8 min',
+    rating: 4.8,
+    ingredients: 'Medallón smash con bordes ultra crujientes, salsa tibia de cheddar fundido, cebolla crispy, pepinillos y pan brioche.',
+    image: 'https://images.unsplash.com/photo-1594212699903-ec8a3eca50f5?w=700&auto=format&fit=crop&q=80',
+    description: 'Técnica smash de alta temperatura que sella los jugos con bordes crocantes y baño generoso de cheddar fundido.'
   },
   {
     id: 7,
-    name: 'All-in-One 4K Display 27" Core i7',
-    category: 'Computadoras',
-    price: 1299.00,
-    stock: 20,
-    image: 'https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?w=500&auto=format&fit=crop&q=60',
-    description: 'Elegancia minimalista todo en uno con altavoces frontales y cámara web retráctil.'
+    name: 'BBQ Bacon Smokehouse',
+    category: 'Especiales',
+    specialty_level: 'Doble Premium',
+    price: 13.50,
+    stock: 36,
+    sold_count: 148,
+    calories: 840,
+    prep_time: '11 min',
+    rating: 4.8,
+    ingredients: 'Carne a la parrilla 180g, triple tira de tocino ahumado en nogal, queso Monterey Jack, aros dorados y salsa BBQ artesanal de miel.',
+    image: 'https://images.unsplash.com/photo-1565299507177-b0ac66763828?w=700&auto=format&fit=crop&q=80',
+    description: 'Notas intensas de humo de nogal, tocino glaseado y salsa barbacoa casera ligeramente dulce y especiada.'
   },
   {
     id: 8,
-    name: 'Servidor Doméstico HomeLab 32GB',
-    category: 'Computadoras',
-    price: 620.00,
-    stock: 14,
-    image: 'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=500&auto=format&fit=crop&q=60',
-    description: 'Diseñado para Docker, contenedores y microservicios personales 24/7.'
+    name: 'Pollo Royal Crunch',
+    category: 'Especiales',
+    specialty_level: 'Chef Especial',
+    price: 11.99,
+    stock: 44,
+    sold_count: 127,
+    calories: 690,
+    prep_time: '9 min',
+    rating: 4.8,
+    ingredients: 'Pechuga de pollo marinada 24h en buttermilk y 11 especias, coleslaw fresca con manzana verde, pepinillos y miel-mostaza.',
+    image: 'https://images.unsplash.com/photo-1625813506062-0aeb1d7a094b?w=700&auto=format&fit=crop&q=80',
+    description: 'Crujido dorado por fuera y ternura jugosa por dentro, balanceada con ensalada coleslaw fresca y miel-mostaza.'
   },
   {
     id: 9,
-    name: 'Laptop Ligera Go 13" Carbon',
-    category: 'Computadoras',
-    price: 849.99,
-    stock: 40,
-    image: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=500&auto=format&fit=crop&q=60',
-    description: 'Pesa menos de 1 kg con batería para más de 18 horas de trabajo remoto continuo.'
+    name: 'Truffle Black Angus',
+    category: 'Edición Real',
+    specialty_level: 'Edición Real',
+    price: 16.50,
+    stock: 22,
+    sold_count: 94,
+    calories: 810,
+    prep_time: '13 min',
+    rating: 4.9,
+    ingredients: 'Black Angus 200g, queso gruyère suizo derretido, champiñones portobello salteados, rúgula baby, mayonesa de trufa negra y brioche artesanal.',
+    image: 'https://images.unsplash.com/photo-1572802419224-296b0aeee0d9?w=700&auto=format&fit=crop&q=80',
+    description: 'Alta cocina en formato rápido: aroma de trufa negra, portobellos salteados y queso gruyère fundido sobre Black Angus.'
   },
   {
     id: 10,
-    name: 'Portátil Dual-Screen Duo Pro',
-    category: 'Computadoras',
-    price: 1750.00,
-    stock: 10,
-    image: 'https://images.unsplash.com/photo-1531297484001-80022131f5a1?w=500&auto=format&fit=crop&q=60',
-    description: 'Doble pantalla integrada para multitarea extrema y visualización de código en paralelo.'
-  },
-
-  // --- AUDIO (10) ---
-  {
-    id: 11,
-    name: 'Auriculares Noise-Cancelling ANC Pro',
-    category: 'Audio',
-    price: 189.50,
-    stock: 45,
-    image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500&auto=format&fit=crop&q=60',
-    description: 'Cancelación activa de ruido híbrida para sesiones de programación sin distracciones.'
-  },
-  {
-    id: 12,
-    name: 'Micrófono USB Condensador Studio',
-    category: 'Audio',
-    price: 129.90,
-    stock: 32,
-    image: 'https://images.unsplash.com/photo-1590658268037-6bf12165a8df?w=500&auto=format&fit=crop&q=60',
-    description: 'Cápsula cardioide de 24 bits / 96 kHz ideal para podcasts, streaming y videollamadas.'
-  },
-  {
-    id: 13,
-    name: 'Monitores de Audio de Estudio 5" (Par)',
-    category: 'Audio',
-    price: 299.00,
-    stock: 22,
-    image: 'https://images.unsplash.com/photo-1545454675-3531b543be5d?w=500&auto=format&fit=crop&q=60',
-    description: 'Respuesta en frecuencia plana para mezcla precisa y masterización de sonido.'
-  },
-  {
-    id: 14,
-    name: 'Auriculares In-Ear Hi-Fi IEM Dual Driver',
-    category: 'Audio',
-    price: 85.00,
-    stock: 50,
-    image: 'https://images.unsplash.com/photo-1484704849700-f032a568e944?w=500&auto=format&fit=crop&q=60',
-    description: 'Aislamiento pasivo de -26 dB con cable trenzado desmontable chapado en plata.'
-  },
-  {
-    id: 15,
-    name: 'Micrófono Dinámico XLR Broadcast',
-    category: 'Audio',
-    price: 210.00,
-    stock: 19,
-    image: 'https://images.unsplash.com/photo-1520523839898-50712825e3a7?w=500&auto=format&fit=crop&q=60',
-    description: 'Filtro antipop integrado y rechazo de ruido electromagnético para voz radial profesional.'
-  },
-  {
-    id: 16,
-    name: 'Barra de Sonido Deskbar Subwoofer RGB',
-    category: 'Audio',
-    price: 145.00,
-    stock: 38,
-    image: 'https://images.unsplash.com/photo-1543512214-318c7553f230?w=500&auto=format&fit=crop&q=60',
-    description: 'Diseño horizontal compacto para colocar debajo del monitor con iluminación ambiental.'
-  },
-  {
-    id: 17,
-    name: 'Auriculares Inalámbricos Open-Ear Sport',
-    category: 'Audio',
-    price: 115.00,
-    stock: 42,
-    image: 'https://images.unsplash.com/photo-1590658006821-04f4008d5717?w=500&auto=format&fit=crop&q=60',
-    description: 'Conducción ósea para escuchar música sin aislarte de los sonidos del entorno.'
-  },
-  {
-    id: 18,
-    name: 'Interfaz de Audio USB 2 Canales 192kHz',
-    category: 'Audio',
-    price: 169.00,
-    stock: 26,
-    image: 'https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?w=500&auto=format&fit=crop&q=60',
-    description: 'Preamplificadores transparentes con alimentación Phantom +48V y latencia cero.'
-  },
-  {
-    id: 19,
-    name: 'Altavoz Portátil Bluetooth IP67',
-    category: 'Audio',
-    price: 79.90,
-    stock: 60,
-    image: 'https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?w=500&auto=format&fit=crop&q=60',
-    description: 'Batería de 24 horas, resistente al agua y polvo con sonido estéreo 360 grados.'
-  },
-  {
-    id: 20,
-    name: 'Cascos Gaming Espacial 7.1 con Micro',
-    category: 'Audio',
-    price: 139.00,
+    name: 'Veggie Garden Brioche',
+    category: 'Clásicas',
+    specialty_level: 'Especial',
+    price: 10.99,
     stock: 34,
-    image: 'https://images.unsplash.com/photo-1618366712010-f4ae9c647dcb?w=500&auto=format&fit=crop&q=60',
-    description: 'Audio posicional envolvente con almohadillas viscoelásticas y micrófono retráctil.'
-  },
-
-  // --- WEARABLES (10) ---
-  {
-    id: 21,
-    name: 'Smartwatch NextTrack Series X',
-    category: 'Wearables',
-    price: 249.00,
-    stock: 30,
-    image: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500&auto=format&fit=crop&q=60',
-    description: 'Monitorización de salud, ECG, SpO2 y notificaciones push sincronizadas en tiempo real.'
-  },
-  {
-    id: 22,
-    name: 'Pulsera de Actividad FitPulse Band 5',
-    category: 'Wearables',
-    price: 49.90,
-    stock: 65,
-    image: 'https://images.unsplash.com/photo-1575311373937-040b8e1fd5b6?w=500&auto=format&fit=crop&q=60',
-    description: 'Pantalla AMOLED a color, registro de 30 deportes y autonomía de hasta 14 días.'
-  },
-  {
-    id: 23,
-    name: 'Anillo Inteligente SmartRing Health O2',
-    category: 'Wearables',
-    price: 199.00,
-    stock: 25,
-    image: 'https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=500&auto=format&fit=crop&q=60',
-    description: 'Titanio hipoalergénico que mide sueño profundo, temperatura corporal y recuperación.'
-  },
-  {
-    id: 24,
-    name: 'Reloj Deportivo GPS Ultra Trail',
-    category: 'Wearables',
-    price: 389.00,
-    stock: 16,
-    image: 'https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?w=500&auto=format&fit=crop&q=60',
-    description: 'Bisel de zafiro, mapas topográficos sin conexión y carga solar integrada.'
-  },
-  {
-    id: 25,
-    name: 'Gafas Inteligentes Audio Bluetooth',
-    category: 'Wearables',
-    price: 159.00,
-    stock: 28,
-    image: 'https://images.unsplash.com/photo-1572635196237-14b3f281503f?w=500&auto=format&fit=crop&q=60',
-    description: 'Lentes polarizadas UV400 con altavoces en las patillas y control táctil para llamadas.'
-  },
-  {
-    id: 26,
-    name: 'Banda Monitor Cardíaco Bluetooth/ANT+',
-    category: 'Wearables',
-    price: 69.00,
-    stock: 40,
-    image: 'https://images.unsplash.com/photo-1510519138161-58446c623304?w=500&auto=format&fit=crop&q=60',
-    description: 'Sensor pectoral de alta precisión para entrenamientos por zonas de frecuencia cardíaca.'
-  },
-  {
-    id: 27,
-    name: 'Smartwatch Elegance Cuero & Acero',
-    category: 'Wearables',
-    price: 279.00,
-    stock: 20,
-    image: 'https://images.unsplash.com/photo-1524805444758-089113d48a6d?w=500&auto=format&fit=crop&q=60',
-    description: 'Estética de reloj clásico suizo con pantalla siempre activa y caja de acero inoxidable.'
-  },
-  {
-    id: 28,
-    name: 'Rastreador GPS Mini Tag (Pack 4)',
-    category: 'Wearables',
-    price: 79.00,
-    stock: 55,
-    image: 'https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=500&auto=format&fit=crop&q=60',
-    description: 'Localización global mediante red crowdsourced con altavoz integrado para búsqueda cercana.'
-  },
-  {
-    id: 29,
-    name: 'Reloj Inteligente Infantil SOS con Cámara',
-    category: 'Wearables',
-    price: 89.00,
-    stock: 35,
-    image: 'https://images.unsplash.com/photo-1434493789847-2f02dc6ca35d?w=500&auto=format&fit=crop&q=60',
-    description: 'Llamadas 4G bidireccionales, geovalla de seguridad y botón de auxilio inmediato.'
-  },
-  {
-    id: 30,
-    name: 'Visor Realidad Aumentada Dev Edition',
-    category: 'Wearables',
-    price: 599.00,
-    stock: 8,
-    image: 'https://images.unsplash.com/photo-1593508512255-86ab42a8e620?w=500&auto=format&fit=crop&q=60',
-    description: 'Proyección de pantallas flotantes virtuales para programar en cualquier lugar.'
-  },
-
-  // --- ACCESORIOS (10) ---
-  {
-    id: 31,
-    name: 'Teclado Mecánico RGB Hot-Swap',
-    category: 'Accesorios',
-    price: 99.90,
-    stock: 58,
-    image: 'https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=500&auto=format&fit=crop&q=60',
-    description: 'Switches mecánicos táctiles de respuesta ultrarrápida con retroiluminación personalizable.'
-  },
-  {
-    id: 32,
-    name: 'Mouse Ergonómico Vertical Inalámbrico',
-    category: 'Accesorios',
-    price: 59.90,
-    stock: 48,
-    image: 'https://images.unsplash.com/photo-1615663245857-ac93bb7c39e7?w=500&auto=format&fit=crop&q=60',
-    description: 'Postura neutra a 57 grados para prevenir la fatiga y el síndrome del túnel carpiano.'
-  },
-  {
-    id: 33,
-    name: 'Monitor Portátil USB-C 15.6" IPS FHD',
-    category: 'Accesorios',
-    price: 179.00,
-    stock: 25,
-    image: 'https://images.unsplash.com/photo-1547119957-637f8679db17?w=500&auto=format&fit=crop&q=60',
-    description: 'Segunda pantalla ultraligera con un solo cable USB-C de señal y alimentación.'
-  },
-  {
-    id: 34,
-    name: 'Docking Station Thunderbolt 4 12-en-1',
-    category: 'Accesorios',
-    price: 219.00,
-    stock: 30,
-    image: 'https://images.unsplash.com/photo-1544652478-6653e09f18a2?w=500&auto=format&fit=crop&q=60',
-    description: 'Soporta hasta dos pantallas 4K a 60Hz, Gigabit Ethernet y carga Power Delivery de 100W.'
-  },
-  {
-    id: 35,
-    name: 'Webcam 4K Pro con IA y Micrófono',
-    category: 'Accesorios',
-    price: 119.00,
-    stock: 36,
-    image: 'https://images.unsplash.com/photo-1588508065123-287b28e013da?w=500&auto=format&fit=crop&q=60',
-    description: 'Encuadre automático por inteligencia artificial, sensor HDR y obturador de privacidad.'
-  },
-  {
-    id: 36,
-    name: 'Desk Pad Cuero Ecológico XL 90x40cm',
-    category: 'Accesorios',
-    price: 34.50,
-    stock: 75,
-    image: 'https://images.unsplash.com/photo-1600080972464-8e5f35f63d08?w=500&auto=format&fit=crop&q=60',
-    description: 'Alfombrilla antideslizante impermeable de tacto suave para teclado y ratón.'
-  },
-  {
-    id: 37,
-    name: 'Brazo Articulado para Monitor Doble',
-    category: 'Accesorios',
-    price: 79.00,
-    stock: 42,
-    image: 'https://images.unsplash.com/photo-1593062096033-9a26b09da705?w=500&auto=format&fit=crop&q=60',
-    description: 'Pistón de gas con soporte VESA 75/100 para monitores de hasta 32 pulgadas.'
-  },
-  {
-    id: 38,
-    name: 'Lámpara de Monitor ScreenBar LED',
-    category: 'Accesorios',
-    price: 49.00,
-    stock: 60,
-    image: 'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=500&auto=format&fit=crop&q=60',
-    description: 'Iluminación asimétrica antideslumbrante con temperatura de color regulable.'
-  },
-  {
-    id: 39,
-    name: 'Soporte Elevador de Aluminio Laptop',
-    category: 'Accesorios',
-    price: 39.90,
-    stock: 50,
-    image: 'https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?w=500&auto=format&fit=crop&q=60',
-    description: 'Disipación pasiva de calor con base giratoria 360 grados y altura ajustable.'
-  },
-  {
-    id: 40,
-    name: 'Cargador GaN 100W 4 Puertos USB-C/A',
-    category: 'Accesorios',
-    price: 55.00,
-    stock: 68,
-    image: 'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=500&auto=format&fit=crop&q=60',
-    description: 'Tecnología Nitruro de Galio compacta para cargar laptop, tablet y smartphone a la vez.'
+    sold_count: 82,
+    calories: 520,
+    prep_time: '9 min',
+    rating: 4.7,
+    ingredients: 'Medallón artesanal de portobello, garbanzos y quinoa tostada, queso gouda suave, aguacate laminado, brotes frescos y salsa verde.',
+    image: 'https://images.unsplash.com/photo-1520072959219-c595dc870360?w=700&auto=format&fit=crop&q=80',
+    description: 'Opción 100% vegetariana rica en textura y sabor, con aguacate fresco, queso gouda y pan brioche ligeramente tostado.'
   }
 ];
 
-let inMemoryProducts = [...INITIAL_PRODUCTS];
+const INITIAL_CONSUMERS = [
+  {
+    id: 'C-101',
+    name: 'Sofía Mendoza',
+    email: 'sofia.mendoza@rapidclub.io',
+    segment: 'VIP Rapid',
+    orders_count: 14,
+    burgers_consumed: 26,
+    total_spent: 348.50,
+    favorite_burger: 'Rey de las Burgers',
+    avg_frequency: '3.5 / semana',
+    last_order_at: '2026-12-12T15:40:00Z'
+  },
+  {
+    id: 'C-102',
+    name: 'Mateo Villalobos',
+    email: 'mateo.v@empresa.com',
+    segment: 'VIP Rapid',
+    orders_count: 11,
+    burgers_consumed: 19,
+    total_spent: 264.80,
+    favorite_burger: 'Burger Doble Especial',
+    avg_frequency: '2.7 / semana',
+    last_order_at: '2026-12-12T13:15:00Z'
+  },
+  {
+    id: 'C-103',
+    name: 'Valeria Cruz',
+    email: 'valeria.cruz@mail.com',
+    segment: 'Frecuente',
+    orders_count: 7,
+    burgers_consumed: 12,
+    total_spent: 152.40,
+    favorite_burger: 'Burger Real Doble',
+    avg_frequency: '1.8 / semana',
+    last_order_at: '2026-12-11T20:10:00Z'
+  },
+  {
+    id: 'C-104',
+    name: 'Andrés Salgado',
+    email: 'andres.salgado@mail.com',
+    segment: 'Frecuente',
+    orders_count: 5,
+    burgers_consumed: 9,
+    total_spent: 108.90,
+    favorite_burger: 'Burger Real Clásica',
+    avg_frequency: '1.2 / semana',
+    last_order_at: '2026-12-11T14:22:00Z'
+  },
+  {
+    id: 'C-105',
+    name: 'Camila Paredes',
+    email: 'camila.p@mail.com',
+    segment: 'Ocasional',
+    orders_count: 3,
+    burgers_consumed: 4,
+    total_spent: 47.46,
+    favorite_burger: 'Pollo Royal Crunch',
+    avg_frequency: '2 / mes',
+    last_order_at: '2026-12-10T19:05:00Z'
+  },
+  {
+    id: 'C-106',
+    name: 'Diego Navarro',
+    email: 'diego.navarro@mail.com',
+    segment: 'Nuevo',
+    orders_count: 1,
+    burgers_consumed: 2,
+    total_spent: 25.49,
+    favorite_burger: 'Clásica Americana Rapid',
+    avg_frequency: '1ra compra',
+    last_order_at: '2026-12-12T11:50:00Z'
+  }
+];
+
+const INITIAL_ORDERS = [
+  {
+    id: 'ORD-8421',
+    customerName: 'Sofía Mendoza',
+    channel: 'PWA Mobile',
+    status: 'Entregada',
+    paymentMethod: 'Tarjeta •••• 4821',
+    items: [
+      { productId: 1, name: 'Rey de las Burgers', qty: 1, price: 14.99 },
+      { productId: 2, name: 'Burger Real Clásica', qty: 1, price: 10.50 }
+    ],
+    subtotal: 25.49,
+    discount: 0,
+    total: 25.49,
+    address: 'Av. Reforma 245, Piso 4',
+    createdAt: '2026-12-12T15:40:00Z'
+  },
+  {
+    id: 'ORD-8420',
+    customerName: 'Mateo Villalobos',
+    channel: 'PWA Mobile',
+    status: 'En Camino',
+    paymentMethod: 'Apple Pay',
+    items: [
+      { productId: 4, name: 'Burger Doble Especial', qty: 2, price: 15.50 }
+    ],
+    subtotal: 31.00,
+    discount: 6.20,
+    total: 24.80,
+    address: 'Calle Roble 118, Zona Centro',
+    createdAt: '2026-12-12T16:45:00Z'
+  }
+];
+
+let inMemoryProducts = INITIAL_PRODUCTS.map((p) => ({ ...p }));
+let inMemoryConsumers = INITIAL_CONSUMERS.map((c) => ({ ...c }));
+let inMemoryOrders = INITIAL_ORDERS.map((o) => ({ ...o, items: [...o.items] }));
+
 let pool = null;
 let isConnectedToMySQL = false;
 let lastDbError = null;
+
+function computeSegment(burgersConsumed) {
+  if (burgersConsumed >= 15) return 'VIP Rapid';
+  if (burgersConsumed >= 6) return 'Frecuente';
+  if (burgersConsumed >= 3) return 'Ocasional';
+  return 'Nuevo';
+}
+
+async function ensureTables(connection) {
+  await connection.query(`
+    CREATE TABLE IF NOT EXISTS products (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      name VARCHAR(255) NOT NULL,
+      category VARCHAR(100) NOT NULL,
+      specialty_level VARCHAR(100) NOT NULL DEFAULT 'Clásica',
+      price DECIMAL(10,2) NOT NULL,
+      stock INT NOT NULL DEFAULT 0,
+      sold_count INT NOT NULL DEFAULT 0,
+      calories INT NOT NULL DEFAULT 650,
+      prep_time VARCHAR(50) DEFAULT '10 min',
+      rating DECIMAL(3,1) DEFAULT 4.8,
+      ingredients TEXT,
+      image VARCHAR(500),
+      description TEXT,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
+  const [rows] = await connection.query('SELECT COUNT(*) as count FROM products');
+  if (rows[0].count === 0) {
+    console.log('🌱 [DB] Inicializando catálogo Hamburger Rapid en MySQL (10 variantes)...');
+    for (const p of INITIAL_PRODUCTS) {
+      await connection.query(
+        `INSERT INTO products (name, category, specialty_level, price, stock, sold_count, calories, prep_time, rating, ingredients, image, description)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          p.name,
+          p.category,
+          p.specialty_level,
+          p.price,
+          p.stock,
+          p.sold_count,
+          p.calories,
+          p.prep_time,
+          p.rating,
+          p.ingredients,
+          p.image,
+          p.description
+        ]
+      );
+    }
+  }
+}
 
 async function initDB() {
   const databaseUrl = process.env.DATABASE_URL || process.env.MYSQL_URL;
@@ -423,13 +333,13 @@ async function initDB() {
 
   if (!databaseUrl && !host) {
     lastDbError = 'Variables DB_HOST ni DATABASE_URL configuradas en el entorno.';
-    console.log(`ℹ️ [DB] ${lastDbError} Operando en modo In-Memory para demostración.`);
+    console.log(`ℹ️ [DB] ${lastDbError} Operando en modo In-Memory para Hamburger Rapid.`);
     return;
   }
 
   try {
     if (databaseUrl) {
-      console.log(`🔄 [DB] Intentando conectar a MySQL vía DATABASE_URL...`);
+      console.log('🔄 [DB] Intentando conectar a MySQL vía DATABASE_URL...');
       pool = mysql.createPool(databaseUrl);
     } else {
       console.log(`🔄 [DB] Intentando conectar a MySQL en ${host}:${port} con usuario "${user}" a la BD "${database}"...`);
@@ -446,36 +356,9 @@ async function initDB() {
       });
     }
 
-    // Probar conexión inmediata
     const connection = await pool.getConnection();
     console.log(`✅ [DB] Conectado exitosamente a MySQL (${host || 'URL'} - BD: ${database})`);
-
-    // Crear tabla si no existe
-    await connection.query(`
-      CREATE TABLE IF NOT EXISTS products (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        name VARCHAR(255) NOT NULL,
-        category VARCHAR(100) NOT NULL,
-        price DECIMAL(10,2) NOT NULL,
-        stock INT NOT NULL DEFAULT 0,
-        image VARCHAR(500),
-        description TEXT,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-      )
-    `);
-
-    // Sembrar datos iniciales si la tabla está vacía
-    const [rows] = await connection.query('SELECT COUNT(*) as count FROM products');
-    if (rows[0].count === 0) {
-      console.log('🌱 [DB] Inicializando datos demo en la tabla products de MySQL (40 productos)...');
-      for (const p of INITIAL_PRODUCTS) {
-        await connection.query(
-          'INSERT INTO products (name, category, price, stock, image, description) VALUES (?, ?, ?, ?, ?, ?)',
-          [p.name, p.category, p.price, p.stock, p.image, p.description]
-        );
-      }
-    }
-
+    await ensureTables(connection);
     connection.release();
     isConnectedToMySQL = true;
     lastDbError = null;
@@ -513,18 +396,7 @@ async function initDB() {
         });
         const conn = await pool.getConnection();
         console.log(`✅ [DB] Conectado exitosamente a MySQL en ${discoveredIp}`);
-        await conn.query(`
-          CREATE TABLE IF NOT EXISTS products (
-            id INT AUTO_INCREMENT PRIMARY KEY,
-            name VARCHAR(255) NOT NULL,
-            category VARCHAR(100) NOT NULL,
-            price DECIMAL(10,2) NOT NULL,
-            stock INT NOT NULL DEFAULT 0,
-            image VARCHAR(500),
-            description TEXT,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-          )
-        `);
+        await ensureTables(conn);
         conn.release();
         isConnectedToMySQL = true;
         lastDbError = null;
@@ -547,8 +419,13 @@ async function getProducts() {
 
   if (isConnectedToMySQL && pool) {
     try {
-      const [rows] = await pool.query('SELECT * FROM products ORDER BY id DESC');
-      return rows;
+      const [rows] = await pool.query('SELECT * FROM products ORDER BY id ASC');
+      return rows.map((row) => ({
+        ...row,
+        price: Number(row.price),
+        rating: Number(row.rating || 4.8),
+        sold_count: Number(row.sold_count || 0)
+      }));
     } catch (err) {
       console.error('Error consultando MySQL, recurriendo a memoria temporal:', err.message);
       lastDbError = err.message;
@@ -557,27 +434,81 @@ async function getProducts() {
   return inMemoryProducts;
 }
 
-async function addProduct({ name, category, price, stock, image, description }) {
+async function addProduct({
+  name,
+  category,
+  specialty_level,
+  price,
+  stock,
+  image,
+  description,
+  calories,
+  prep_time,
+  ingredients
+}) {
   if (!isConnectedToMySQL && (process.env.DB_HOST || process.env.DATABASE_URL)) {
     await initDB();
   }
 
+  const parsedPrice = parseFloat(price) || 0;
+  const parsedStock = parseInt(stock, 10) || 0;
+  const parsedCalories = parseInt(calories, 10) || 680;
+  const level = specialty_level || 'Especial';
+  const prep = prep_time || '10 min';
+  const defaultImg = 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=700&auto=format&fit=crop&q=80';
+
   if (isConnectedToMySQL && pool) {
-    const [result] = await pool.query(
-      'INSERT INTO products (name, category, price, stock, image, description) VALUES (?, ?, ?, ?, ?, ?)',
-      [name, category, parseFloat(price) || 0, parseInt(stock, 10) || 0, image || '', description || '']
-    );
-    return { id: result.insertId, name, category, price: parseFloat(price) || 0, stock: parseInt(stock, 10) || 0, image, description };
+    try {
+      const [result] = await pool.query(
+        `INSERT INTO products (name, category, specialty_level, price, stock, sold_count, calories, prep_time, rating, ingredients, image, description)
+         VALUES (?, ?, ?, ?, ?, 0, ?, ?, 4.8, ?, ?, ?)`,
+        [
+          name,
+          category || 'Especiales',
+          level,
+          parsedPrice,
+          parsedStock,
+          parsedCalories,
+          prep,
+          ingredients || description || 'Carne Angus a la parrilla, queso fundido y pan brioche.',
+          image || defaultImg,
+          description || 'Nueva variante gourmet de Hamburger Rapid.'
+        ]
+      );
+      return {
+        id: result.insertId,
+        name,
+        category: category || 'Especiales',
+        specialty_level: level,
+        price: parsedPrice,
+        stock: parsedStock,
+        sold_count: 0,
+        calories: parsedCalories,
+        prep_time: prep,
+        rating: 4.8,
+        ingredients: ingredients || description || '',
+        image: image || defaultImg,
+        description: description || ''
+      };
+    } catch (err) {
+      console.warn('Fallback a memoria en addProduct:', err.message);
+    }
   }
 
   const newProduct = {
     id: Date.now(),
     name,
-    category: category || 'General',
-    price: parseFloat(price) || 0,
-    stock: parseInt(stock, 10) || 0,
-    image: image || 'https://images.unsplash.com/photo-1526738549149-8e07eca6c147?w=500&auto=format&fit=crop&q=60',
-    description: description || 'Producto agregado durante la demo en vivo.'
+    category: category || 'Especiales',
+    specialty_level: level,
+    price: parsedPrice,
+    stock: parsedStock,
+    sold_count: 0,
+    calories: parsedCalories,
+    prep_time: prep,
+    rating: 4.8,
+    ingredients: ingredients || 'Carne 100% Angus, queso artesanal y pan brioche.',
+    image: image || defaultImg,
+    description: description || 'Nueva variante agregada desde el Panel Administrativo.'
   };
   inMemoryProducts.unshift(newProduct);
   return newProduct;
@@ -586,34 +517,215 @@ async function addProduct({ name, category, price, stock, image, description }) 
 async function deleteProduct(id) {
   const numId = parseInt(id, 10);
   if (isConnectedToMySQL && pool) {
-    await pool.query('DELETE FROM products WHERE id = ?', [numId]);
-    return true;
+    try {
+      await pool.query('DELETE FROM products WHERE id = ?', [numId]);
+      return true;
+    } catch (err) {
+      console.warn('Fallback a memoria en deleteProduct:', err.message);
+    }
   }
-  inMemoryProducts = inMemoryProducts.filter(p => p.id !== numId);
+  inMemoryProducts = inMemoryProducts.filter((p) => p.id !== numId);
   return true;
 }
 
 async function resetProducts() {
   if (isConnectedToMySQL && pool) {
-    await pool.query('TRUNCATE TABLE products');
-    for (const p of INITIAL_PRODUCTS) {
-      await pool.query(
-        'INSERT INTO products (name, category, price, stock, image, description) VALUES (?, ?, ?, ?, ?, ?)',
-        [p.name, p.category, p.price, p.stock, p.image, p.description]
-      );
+    try {
+      await pool.query('TRUNCATE TABLE products');
+      for (const p of INITIAL_PRODUCTS) {
+        await pool.query(
+          `INSERT INTO products (name, category, specialty_level, price, stock, sold_count, calories, prep_time, rating, ingredients, image, description)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            p.name,
+            p.category,
+            p.specialty_level,
+            p.price,
+            p.stock,
+            p.sold_count,
+            p.calories,
+            p.prep_time,
+            p.rating,
+            p.ingredients,
+            p.image,
+            p.description
+          ]
+        );
+      }
+    } catch (err) {
+      console.warn('Error reseteando MySQL:', err.message);
     }
-    return;
   }
-  inMemoryProducts = [...INITIAL_PRODUCTS];
+  inMemoryProducts = INITIAL_PRODUCTS.map((p) => ({ ...p }));
+  inMemoryConsumers = INITIAL_CONSUMERS.map((c) => ({ ...c }));
+  inMemoryOrders = INITIAL_ORDERS.map((o) => ({ ...o, items: [...o.items] }));
+}
+
+function getOrders() {
+  return inMemoryOrders;
+}
+
+async function createOrder({ customerName, customerEmail, items, paymentMethod, address, promoCode, discount = 0 }) {
+  const safeItems = Array.isArray(items) ? items : [];
+  const subtotal = safeItems.reduce((sum, item) => sum + (Number(item.price) * Number(item.qty || 1)), 0);
+  const safeDiscount = Math.min(subtotal, Math.max(0, Number(discount) || 0));
+  const total = Number((subtotal - safeDiscount).toFixed(2));
+  const totalBurgers = safeItems.reduce((sum, item) => sum + Number(item.qty || 1), 0);
+
+  // Update product stock & sold count
+  for (const item of safeItems) {
+    const pid = Number(item.productId || item.id);
+    const qty = Number(item.qty || 1);
+    const memProduct = inMemoryProducts.find((p) => p.id === pid || p.name === item.name);
+    if (memProduct) {
+      memProduct.stock = Math.max(0, memProduct.stock - qty);
+      memProduct.sold_count = (memProduct.sold_count || 0) + qty;
+    }
+    if (isConnectedToMySQL && pool && !Number.isNaN(pid)) {
+      try {
+        await pool.query(
+          'UPDATE products SET stock = GREATEST(0, stock - ?), sold_count = sold_count + ? WHERE id = ?',
+          [qty, qty, pid]
+        );
+      } catch (err) {
+        console.warn('No se pudo actualizar stock en MySQL:', err.message);
+      }
+    }
+  }
+
+  // Update or create consumer record
+  const cleanName = (customerName || 'Cliente Rapid').trim();
+  const existingConsumer = inMemoryConsumers.find(
+    (c) => c.name.toLowerCase() === cleanName.toLowerCase() || (customerEmail && c.email.toLowerCase() === customerEmail.toLowerCase())
+  );
+  const favoriteItem = safeItems[0]?.name || 'Rey de las Burgers';
+  const nowIso = new Date().toISOString();
+
+  if (existingConsumer) {
+    existingConsumer.orders_count += 1;
+    existingConsumer.burgers_consumed += totalBurgers;
+    existingConsumer.total_spent = Number((existingConsumer.total_spent + total).toFixed(2));
+    existingConsumer.favorite_burger = favoriteItem;
+    existingConsumer.last_order_at = nowIso;
+    existingConsumer.segment = computeSegment(existingConsumer.burgers_consumed);
+  } else {
+    inMemoryConsumers.unshift({
+      id: `C-${Math.floor(200 + Math.random() * 799)}`,
+      name: cleanName,
+      email: customerEmail || `${cleanName.toLowerCase().replace(/\s+/g, '.')}@rapidclub.io`,
+      segment: computeSegment(totalBurgers),
+      orders_count: 1,
+      burgers_consumed: totalBurgers,
+      total_spent: total,
+      favorite_burger: favoriteItem,
+      avg_frequency: '1ra compra',
+      last_order_at: nowIso
+    });
+  }
+
+  const order = {
+    id: `ORD-${Math.floor(8500 + Math.random() * 1400)}`,
+    customerName: cleanName,
+    channel: 'PWA Mobile',
+    status: 'Recibida',
+    paymentMethod: paymentMethod || 'Tarjeta •••• 4821',
+    promoCode: promoCode || null,
+    items: safeItems.map((i) => ({
+      productId: i.productId || i.id,
+      name: i.name,
+      qty: Number(i.qty || 1),
+      price: Number(i.price)
+    })),
+    subtotal: Number(subtotal.toFixed(2)),
+    discount: Number(safeDiscount.toFixed(2)),
+    total,
+    address: address || 'Av. Reforma 245, Piso 4',
+    createdAt: nowIso
+  };
+
+  inMemoryOrders.unshift(order);
+  return order;
+}
+
+function updateOrderStatus(orderId, status) {
+  const order = inMemoryOrders.find((o) => o.id === orderId);
+  if (!order) return null;
+  order.status = status;
+  return order;
+}
+
+async function getMetrics() {
+  const products = await getProducts();
+  const totalSold = products.reduce((sum, p) => sum + Number(p.sold_count || 0), 0);
+  const estimatedRevenue = products.reduce(
+    (sum, p) => sum + Number(p.sold_count || 0) * Number(p.price || 0),
+    0
+  );
+  const totalStock = products.reduce((sum, p) => sum + Number(p.stock || 0), 0);
+  const lowStockCount = products.filter((p) => Number(p.stock) <= 25).length;
+
+  const totalOrders = inMemoryConsumers.reduce((sum, c) => sum + c.orders_count, 0);
+  const totalSpentByConsumers = inMemoryConsumers.reduce((sum, c) => sum + c.total_spent, 0);
+  const avgTicket = totalOrders > 0 ? totalSpentByConsumers / totalOrders : 0;
+
+  const segmentsMap = {
+    'VIP Rapid': { label: 'VIP Rapid (15+ burgers)', count: 0, burgers: 0, spent: 0, color: '#D94E1F' },
+    'Frecuente': { label: 'Frecuentes (6-14 burgers)', count: 0, burgers: 0, spent: 0, color: '#C98A2C' },
+    'Ocasional': { label: 'Ocasionales (3-5 burgers)', count: 0, burgers: 0, spent: 0, color: '#2563EB' },
+    'Nuevo': { label: 'Nuevos (1-2 burgers)', count: 0, burgers: 0, spent: 0, color: '#15803D' }
+  };
+
+  for (const c of inMemoryConsumers) {
+    const bucket = segmentsMap[c.segment] || segmentsMap['Nuevo'];
+    bucket.count += 1;
+    bucket.burgers += c.burgers_consumed;
+    bucket.spent = Number((bucket.spent + c.total_spent).toFixed(2));
+  }
+
+  const totalConsumers = inMemoryConsumers.length || 1;
+  const consumptionSegments = Object.entries(segmentsMap).map(([key, val]) => ({
+    key,
+    ...val,
+    sharePct: Math.round((val.count / totalConsumers) * 100)
+  }));
+
+  const topBurgers = [...products]
+    .sort((a, b) => Number(b.sold_count || 0) - Number(a.sold_count || 0))
+    .slice(0, 6)
+    .map((p) => ({
+      id: p.id,
+      name: p.name,
+      specialty_level: p.specialty_level || 'Clásica',
+      sold_count: Number(p.sold_count || 0),
+      revenue: Number((Number(p.sold_count || 0) * Number(p.price || 0)).toFixed(2))
+    }));
+
+  return {
+    summary: {
+      totalBurgersAvailable: products.length,
+      totalStock,
+      lowStockCount,
+      totalBurgersSold: totalSold,
+      estimatedRevenue: Number(estimatedRevenue.toFixed(2)),
+      activeConsumers: inMemoryConsumers.length,
+      avgTicket: Number(avgTicket.toFixed(2)),
+      recentOrdersCount: inMemoryOrders.length
+    },
+    consumptionSegments,
+    consumers: [...inMemoryConsumers].sort((a, b) => b.burgers_consumed - a.burgers_consumed),
+    topBurgers,
+    recentOrders: inMemoryOrders.slice(0, 10),
+    database: getDbStatus()
+  };
 }
 
 function getDbStatus() {
   return {
     mode: isConnectedToMySQL ? 'mysql' : 'in-memory',
     connected: isConnectedToMySQL,
-    host: process.env.DB_HOST || (process.env.DATABASE_URL ? 'via-database-url' : 'no-configurado'),
-    database: process.env.DB_NAME || 'demo',
-    user: process.env.DB_USER || 'pablovaldivia',
+    host: process.env.DB_HOST || (process.env.DATABASE_URL ? 'via-database-url' : 'localhost (in-memory)'),
+    database: process.env.DB_NAME || 'hamburger_rapid',
+    user: process.env.DB_USER || 'rapid_admin',
     error: lastDbError
   };
 }
@@ -624,5 +736,9 @@ module.exports = {
   addProduct,
   deleteProduct,
   resetProducts,
+  getOrders,
+  createOrder,
+  updateOrderStatus,
+  getMetrics,
   getDbStatus
 };

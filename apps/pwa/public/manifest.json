@@ -1,12 +1,12 @@
 {
-  "name": "NextCollege Mobile PWA",
-  "short_name": "NextCollege",
-  "description": "Aplicación móvil PWA de NextCollege sincronizada en tiempo real con Dokploy CI/CD",
+  "name": "Hamburger Rapid Mobile PWA",
+  "short_name": "Rapid Burger",
+  "description": "Pide tus hamburguesas gourmet en segundos con Hamburger Rapid PWA",
   "start_url": "/app/",
   "scope": "/app/",
   "display": "standalone",
-  "background_color": "#090d16",
-  "theme_color": "#2563eb",
+  "background_color": "#FAF8F5",
+  "theme_color": "#D94E1F",
   "orientation": "portrait",
   "icons": [
     {

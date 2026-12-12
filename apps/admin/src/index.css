@@ -1,14 +1,24 @@
 :root {
-  --primary: #2563eb;
-  --primary-hover: #1d4ed8;
-  --bg: #0b0f19;
-  --sidebar-bg: #111827;
-  --card-bg: #1a2234;
-  --border: #26334d;
-  --text: #f8fafc;
-  --text-muted: #94a3b8;
-  --success: #10b981;
-  --danger: #ef4444;
+  --bg: #FAF8F5;
+  --surface: #FFFFFF;
+  --surface-alt: #F3EFEA;
+  --border: #E7E1D8;
+  --text: #181411;
+  --text-muted: #5C534C;
+  --text-soft: #8A8078;
+  --primary: #D94E1F;
+  --primary-hover: #BF3E12;
+  --primary-soft: #FFF1EB;
+  --gold: #B7791F;
+  --gold-bg: #FEF6E6;
+  --success: #15803D;
+  --success-bg: #DCFCE7;
+  --warning: #B45309;
+  --warning-bg: #FEF3C7;
+  --danger: #DC2626;
+  --danger-bg: #FEE2E2;
+  --shadow-sm: 0 4px 14px rgba(24, 20, 17, 0.04);
+  --shadow-md: 0 12px 28px -8px rgba(24, 20, 17, 0.08);
 }
 
 * {
@@ -23,16 +33,21 @@ body {
   color: var(--text);
   line-height: 1.5;
   min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
 }
 
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
 }
 ::-webkit-scrollbar-track {
   background: var(--bg);
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--border);
+  background: #D8CFC4;
   border-radius: 4px;
 }
